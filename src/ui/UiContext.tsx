@@ -1,18 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { InventoryRow } from '../data/derive'
-import type { View } from './Inventory'
 
+/** Things any screen can open: the stock editor, the deal form, the add-stock form and the importer. */
 export interface Ui {
-  view: View
-  setView: (v: View) => void
-  search: string
-  setSearch: (s: string) => void
-  openAdd: () => void
-  openSell: (row?: InventoryRow) => void
-  openImport: () => void
-  openKeys: () => void
-  /** Opens the detail drawer for an item. */
   openItem: (id: string) => void
+  openDeal: (row?: InventoryRow) => void
+  openAdd: () => void
+  openImport: () => void
 }
 
 export const UiContext = createContext<Ui | null>(null)

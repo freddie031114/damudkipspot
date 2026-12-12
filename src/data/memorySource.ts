@@ -1,24 +1,22 @@
 import type { RawData } from './derive'
 import type { DataSource } from './source'
-import type { AuditEntry, PricePoint, WriteOp } from './types'
+import type { AuditEntry, WriteOp } from './types'
 
 /** In-memory data source: same contract as Firestore, used for demos and UI tests. */
-export function memorySource(initial?: Partial<RawData>): DataSource & { data: RawData; audit: AuditEntry[]; prices: PricePoint[] } {
-  const data: RawData = { items: [], lots: [], sales: [], adjustments: [], shows: [], showExpenses: [], profiles: [], ...initial }
+export function memorySource(initial?: Partial<RawData>): DataSource & { data: RawData; audit: AuditEntry[] } {
+  const data: RawData = { items: [], lots: [], sales: [], adjustments: [], showExpenses: [], profiles: [], ...initial }
   const audit: AuditEntry[] = []
-  const prices: PricePoint[] = []
   const listeners = new Set<(d: RawData) => void>()
   const lists: Record<string, Record<string, unknown>[]> = {
     ...(data as unknown as Record<string, Record<string, unknown>[]>),
     auditLog: audit as unknown as Record<string, unknown>[],
-    priceHistory: prices as unknown as Record<string, unknown>[],
   }
   return {
     data,
     audit,
-    prices,
     subscribe(onData) {
-      const push = (d: RawData) => onData({ ...d }, { pending: false })
+      // Fresh arrays on every change, like Firestore's snapshots, so anything memoised on them updates.
+      const push = (d: RawData) => onData({ items: [...d.items], lots: [...d.lots], sales: [...d.sales], adjustments: [...d.adjustments], showExpenses: [...d.showExpenses], profiles: [...d.profiles] }, { pending: false })
       listeners.add(push)
       push(data)
       return () => listeners.delete(push)
@@ -32,15 +30,6 @@ export function memorySource(initial?: Partial<RawData>): DataSource & { data: R
         else list.push(op.data)
       }
       listeners.forEach((l) => l(data))
-    },
-    async itemHistory(itemId) {
-      return {
-        prices: prices.filter((p) => p.itemId === itemId).sort((a, b) => a.recordedAt - b.recordedAt),
-        audit: audit.filter((a) => a.entityId === itemId).sort((a, b) => b.at - a.at),
-      }
-    },
-    async recentAudit(limit) {
-      return [...audit].sort((a, b) => b.at - a.at).slice(0, limit)
     },
   }
 }

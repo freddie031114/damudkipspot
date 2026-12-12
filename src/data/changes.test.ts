@@ -23,7 +23,7 @@ const empty = () => ({ items: [] as Item[], lots: [] as Lot[], sales: [] as Sale
 describe('createItem', () => {
   it('writes item, first lot, price history and one audit entry together', () => {
     const c = createItem(ctx(), { profileId: 'p2', name: 'Charizard 183/165', marketPriceCents: 7000 }, { qty: 2, unitCostCents: 3000 })
-    expect(c.ops.map((o) => o.collection).sort()).toEqual(['auditLog', 'items', 'lots', 'priceHistory'])
+    expect(c.ops.map((o) => o.collection).sort()).toEqual(['auditLog', 'items', 'lots'])
     expect(c.ops.find((o) => o.collection === 'auditLog')!.data).toMatchObject({ actorProfileId: 'p1', targetProfileId: 'p2', action: 'create' })
   })
   it('rejects a blank name', () => expect(() => createItem(ctx(), { profileId: 'p1', name: '  ' })).toThrow('Name is required'))
@@ -45,7 +45,7 @@ describe('updateItem', () => {
     const patch = c.ops[0]!.data
     expect(patch).toMatchObject({ marketPriceCents: 1200, notes: 'Box 1' })
     expect('name' in patch).toBe(false)
-    expect(c.ops.some((o) => o.collection === 'priceHistory')).toBe(true)
+    expect(c.ops.some((o) => o.collection === 'items')).toBe(true)
     expect(c.ops.at(-1)!.data.diff).toEqual({ marketPriceCents: { from: 1000, to: 1200 }, notes: { from: '', to: 'Box 1' } })
   })
   it('inverse restores the old values', () => {
@@ -208,12 +208,12 @@ describe('trades', () => {
 })
 
 describe('deals', () => {
-  it('a buy brings cards into stock at what was paid, to the exact cent, and voiding removes them', async () => {
-    const { dealToDraft } = await import('../domain/deal')
+  it('a buy brings a lot into stock at what was paid, to the exact cent, and voiding removes it', async () => {
+    const { quickDealToDraft } = await import('../domain/deal')
     const s = empty()
-    const c = recordSale(ctx('p1', 5_000), dealToDraft({
-      by: 'p1', out: [], cashCents: -1000, method: 'cash',
-      incoming: [{ itemId: null, ownerProfileId: 'p2', name: 'Eevee', cardNumber: '133', qty: 3, worthCents: null }],
+    const c = recordSale(ctx('p1', 5_000), quickDealToDraft({
+      by: 'p1', picks: [], method: 'cash', stockOf: 'p2', lot: { label: 'Eevee', count: 3 },
+      totals: { outCents: 0, inCents: 1000, cashCents: -1000 },
     }))
     applyOps(s, c.ops)
     expect(c.label).toBe('Bought 3 cards for 10.00')
@@ -230,20 +230,20 @@ describe('deals', () => {
     expect(buildInventory(s, undefined, 8_000)).toHaveLength(0)
   })
 
-  it('a trade moves stock both ways in one write', async () => {
-    const { dealToDraft } = await import('../domain/deal')
+  it('a trade with a picked card moves stock both ways in one write', async () => {
+    const { quickDealToDraft } = await import('../domain/deal')
     const s = empty()
     applyOps(s, createItem(ctx(), { profileId: 'p1', name: 'Charizard', marketPriceCents: 8000 }, { qty: 1, unitCostCents: 5000 }).ops)
     const charizard = s.items[0]!
-    applyOps(s, recordSale(ctx('p1', 5_000), dealToDraft({
-      by: 'p1', cashCents: 2000, method: 'cash',
-      out: [{ itemId: charizard.id, ownerProfileId: 'p1', qty: 1, stickerPriceCents: 8800 }],
-      incoming: [{ itemId: null, ownerProfileId: 'p1', name: 'Pikachu', cardNumber: '', qty: 1, worthCents: 7000 }],
+    applyOps(s, recordSale(ctx('p1', 5_000), quickDealToDraft({
+      by: 'p1', method: 'cash', stockOf: 'p1', lot: { label: 'Pikachu', count: 1 },
+      picks: [{ itemId: charizard.id, ownerProfileId: 'p1', qty: 1, stickerPriceCents: 8800 }],
+      totals: { outCents: 8800, inCents: 7000, cashCents: 1800 },
     })).ops)
     const rows = buildInventory(s, undefined, 6_000)
     expect(rows.find((r) => r.item.id === charizard.id)!.qty).toBe(0)
     const pika = rows.find((r) => r.item.name === 'Pikachu')!
-    expect(pika).toMatchObject({ qty: 1, knownCostCents: 6800 })
+    expect(pika).toMatchObject({ qty: 1, knownCostCents: 7000 })
     expect(pika.item.marketPriceCents).toBe(7000)
   })
 })

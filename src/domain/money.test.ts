@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAud, parseMoney } from './money'
+import { allocate, formatAud, parseMoney } from './money'
 
 describe('parseMoney', () => {
   it.each([
@@ -15,4 +15,12 @@ describe('parseMoney', () => {
     expect(parseMoney(input as string)).toBeNull(),
   )
   it('formats AUD', () => expect(formatAud(124000)).toBe('$1,240.00'))
+})
+
+describe('allocate', () => {
+  it('always adds up exactly', () => {
+    for (const total of [0, 1, 99, 1000, 12345]) expect(allocate(total, [1, 1, 1]).reduce((a, b) => a + b, 0)).toBe(total)
+    expect(allocate(100, [1, 2])).toEqual([33, 67])
+  })
+  it('handles zero weights', () => expect(allocate(50, [0, 0])).toEqual([0, 0]))
 })

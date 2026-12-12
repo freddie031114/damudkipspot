@@ -1,88 +1,86 @@
-import { updateSettings } from '../data/changes'
-import { DEFAULT_SETTINGS, settingsFor } from '../data/derive'
+import { useMemo } from 'react'
+import { restoreItems } from '../data/changes'
 import { useChangeCtx, useStore } from '../data/store'
-import type { ProfileId } from '../data/types'
-import { stickerFromMarket, type StickerRounding } from '../domain/sticker'
+import { toCsv } from '../domain/csv'
+import { summarizeDeal } from '../domain/deal'
 import { formatAud } from '../domain/money'
-import { csvCell, toCsv } from '../domain/report'
-import { DEFAULT_NAMES, PROFILE_IDS } from '../lib/profile'
+import { DEFAULT_NAMES, PROFILE_IDS, useActingProfile } from '../lib/profile'
 import { toggleTheme } from '../lib/theme'
-import { ghostBtn, inputCls } from '../ui/common'
-import { downloadText } from '../ui/format'
+import { ghostBtn } from '../ui/common'
+import { downloadText, fmtDateTime, methodLabel, nameOf } from '../ui/format'
 
-const ROUNDING: [StickerRounding, string][] = [['none', 'Exact to the cent'], ['50c', 'Nearest 50c'], ['1', 'Nearest $1'], ['5', 'Nearest $5']]
+const box = 'rounded-2xl border border-line bg-surface p-4 shadow-card'
 
-function ProfileSettings({ p }: { p: ProfileId }) {
-  const { raw, apply, notify } = useStore()
+export function Settings({ email, onSignOut }: { email: string; onSignOut?: () => void }) {
+  const { raw, rows, apply } = useStore()
   const ctx = useChangeCtx()
-  const doc = raw.profiles.find((x) => x.id === p) ?? { id: p }
-  const s = settingsFor(raw.profiles, p)
-  const save = (patch: NonNullable<typeof doc.settings>) => {
-    try { apply(updateSettings(ctx(), doc, patch)) } catch (e) { notify((e as Error).message, true) }
-  }
-  const example = stickerFromMarket(3500, s.multiplierPermille, s.rounding)
-  return (
-    <section className="rounded-2xl border border-line bg-surface shadow-card p-4" aria-label={`${DEFAULT_NAMES[p]} settings`}>
-      <h2 className="mb-3 font-semibold">{DEFAULT_NAMES[p]}'s pricing</h2>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs font-medium">Sticker = market ×
-          <input className={inputCls} aria-label={`${DEFAULT_NAMES[p]} sticker multiplier`} inputMode="decimal" defaultValue={(s.multiplierPermille / 1000).toFixed(2)} key={s.multiplierPermille}
-            onBlur={(e) => { const n = Number(e.target.value); if (!Number.isFinite(n)) return notify('Enter a number like 1.10', true); const pm = Math.round(n * 1000); if (pm !== s.multiplierPermille) save({ multiplierPermille: pm }) }} />
-        </label>
-        <label className="text-xs font-medium">Round stickers to
-          <select className={inputCls} aria-label={`${DEFAULT_NAMES[p]} sticker rounding`} value={s.rounding} onChange={(e) => save({ rounding: e.target.value as StickerRounding })}>
-            {ROUNDING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        <label className="text-xs font-medium">Price is stale after (days)
-          <input className={inputCls} inputMode="numeric" defaultValue={s.stalePriceDays} key={s.stalePriceDays}
-            onBlur={(e) => { const n = Number(e.target.value); if (!Number.isInteger(n) || n < 1) return notify('Use a whole number of days', true); if (n !== s.stalePriceDays) save({ stalePriceDays: n }) }} />
-        </label>
-        <label className="text-xs font-medium">Re-sticker when the price moves more than (%)
-          <input className={inputCls} inputMode="numeric" defaultValue={s.restickerPct} key={s.restickerPct}
-            onBlur={(e) => { const n = Number(e.target.value); if (!Number.isFinite(n) || n < 0 || n > 100) return notify('Use a percentage from 0 to 100', true); if (n !== s.restickerPct) save({ restickerPct: n }) }} />
-        </label>
-        <p className="self-end text-sm opacity-80">Example: market $35.00 → sticker <strong>{formatAud(example)}</strong></p>
-      </div>
-    </section>
-  )
-}
+  const { acting, setActing } = useActingProfile()
+  const day = new Date().toISOString().slice(0, 10)
+  const deleted = useMemo(() => raw.items.filter((i) => i.deletedAt).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0)), [raw.items])
+  const names = useMemo(() => new Map(raw.items.map((i) => [i.id, i.name])), [raw.items])
 
-export function SettingsPage() {
-  const { raw, rows } = useStore()
-
-  const exportInventory = () =>
-    downloadText(`inventory-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([
-      ['Owner', 'Name', 'Type', 'Game', 'Set', 'Number', 'Language', 'Variant', 'Condition', 'Grader', 'Grade', 'Qty', 'Market each (AUD)', 'Sticker each (AUD)', 'Known cost (AUD)', 'Notes'],
-      ...rows.map((r) => [DEFAULT_NAMES[r.item.profileId], r.item.name, r.item.kind, r.item.game, r.item.setName, r.item.cardNumber, r.item.language, r.item.variant, r.item.condition,
-        r.item.gradingCompany, r.item.grade, r.qty, (r.item.marketPriceCents / 100).toFixed(2), (r.sticker / 100).toFixed(2), (r.knownCostCents / 100).toFixed(2), r.item.notes]),
-    ]))
-
-  const exportAll = () =>
-    downloadText(`damudkipspot-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), ...raw }, null, 2), 'application/json')
+  const stockCsv = () => downloadText(`stock-${day}.csv`, toCsv([
+    ['Owner', 'Name', 'Number', 'Qty', 'Worth each (AUD)', 'Total (AUD)'],
+    ...rows.map((r) => [DEFAULT_NAMES[r.item.profileId], r.item.name, r.item.cardNumber, r.qty, (r.item.marketPriceCents / 100).toFixed(2), (r.marketValueCents / 100).toFixed(2)]),
+  ]))
+  const dealsCsv = () => downloadText(`deals-${day}.csv`, toCsv([
+    ['When', 'Type', 'Logged by', 'Cards out', 'Cards in', 'Cash in/out (AUD)', 'Paid by', 'Cards in worth (AUD)', 'Voided'],
+    ...[...raw.sales].sort((a, b) => b.soldAt - a.soldAt).map((d) => {
+      const s = summarizeDeal(d)
+      return [
+        fmtDateTime(d.soldAt), s.kind, nameOf(d.soldByProfileId),
+        [...d.lines.map((l) => `${l.qty} x ${names.get(l.itemId) ?? 'card'}`), ...(d.looseOut ? [`cards worth ${(d.looseOut.valueCents / 100).toFixed(2)}`] : [])].join('; '),
+        (d.tradeIns ?? []).map((t) => `${t.qty} x ${names.get(t.itemId) ?? 'card'}`).join('; '),
+        (s.cashCents / 100).toFixed(2), [...new Set(d.payments.filter((p) => p.method !== 'trade').map((p) => methodLabel[p.method]))].join('+'),
+        (s.tradeValueCents / 100).toFixed(2), d.voidedAt ? 'Yes' : 'No',
+      ]
+    }),
+  ]))
+  const everything = () => downloadText(`damudkipspot-backup-${day}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), ...raw }, null, 2), 'application/json')
 
   return (
-    <main className="min-h-0 min-w-0 flex-1 overflow-auto p-5 md:p-7">
-      <h1 className="mb-3 text-xl font-semibold">Settings</h1>
-      <div className="mb-6 grid max-w-3xl gap-4 md:grid-cols-2">
-        {PROFILE_IDS.map((p) => <ProfileSettings key={p} p={p} />)}
+    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+      <div className="mx-auto max-w-xl space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+
+        <section className={box} aria-label="Using as">
+          <h2 className="mb-1 font-semibold">Who is using this {typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches ? 'phone' : 'laptop'}?</h2>
+          <p className="mb-2 text-sm opacity-70">Every deal and cost is recorded under this person, and cash they take in counts as theirs.</p>
+          <div className="flex gap-1 rounded-xl bg-hover p-1" role="radiogroup" aria-label="Using as">
+            {PROFILE_IDS.map((p) => <button key={p} role="radio" aria-checked={acting === p} onClick={() => setActing(p)} className={`h-10 flex-1 rounded-lg text-sm ${acting === p ? 'bg-surface font-semibold shadow-sm' : 'opacity-70'}`}>{DEFAULT_NAMES[p]}</button>)}
+          </div>
+        </section>
+
+        <section className={box} aria-label="Backup">
+          <h2 className="mb-1 font-semibold">Back up your data</h2>
+          <p className="mb-3 text-sm opacity-70">Firebase keeps your data. A copy of your own is a good idea, especially before tax time.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className={ghostBtn} onClick={stockCsv}>Stock (CSV)</button>
+            <button className={ghostBtn} onClick={dealsCsv}>Deals (CSV)</button>
+            <button className={ghostBtn} onClick={everything}>Everything (JSON)</button>
+          </div>
+        </section>
+
+        <details className={box}>
+          <summary className="flex min-h-9 cursor-pointer items-center font-semibold">Deleted stock{deleted.length > 0 && <span className="ml-2 rounded-full bg-chip px-2 text-xs font-normal text-ink">{deleted.length}</span>}</summary>
+          {deleted.length === 0 ? <p className="mt-2 text-sm opacity-70">Nothing deleted.</p> : (
+            <ul className="mt-2 divide-y divide-line">
+              {deleted.map((i) => (
+                <li key={i.id} className="flex items-center gap-2 py-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">{i.name} <span className="opacity-60">{nameOf(i.profileId)} · {formatAud(i.marketPriceCents)}</span></span>
+                  <button className={ghostBtn} onClick={() => apply(restoreItems(ctx(), [i]))}>Restore</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+
+        <section className={`${box} flex flex-wrap items-center gap-2`} aria-label="Appearance and account">
+          <button className={ghostBtn} onClick={toggleTheme}>Light / dark</button>
+          {onSignOut && <button className={ghostBtn} onClick={onSignOut}>Sign out</button>}
+          <span className="ml-auto truncate text-xs opacity-60">{email}</span>
+        </section>
       </div>
-      <p className="mb-6 max-w-3xl text-xs opacity-70">Default is market × {(DEFAULT_SETTINGS.multiplierPermille / 1000).toFixed(2)}, rounded to the nearest $1. A manual sticker on an item always wins over these.</p>
-
-      <section className="mb-6 max-w-3xl rounded-2xl border border-line bg-surface shadow-card p-4" aria-label="Backup">
-        <h2 className="mb-1 font-semibold">Back up your data</h2>
-        <p className="mb-3 text-sm opacity-80">Firebase keeps your data, but a copy of your own is a good idea, especially before tax time.</p>
-        <div className="flex gap-2">
-          <button className={ghostBtn} onClick={exportInventory}>Download stock list (CSV)</button>
-          <button className={ghostBtn} onClick={exportAll}>Download everything (JSON)</button>
-        </div>
-        <p className="mt-2 text-xs opacity-60">{csvCell(`${raw.items.length} items, ${raw.lots.length} lots, ${raw.sales.length} sales, ${raw.shows.length} shows`)}</p>
-      </section>
-
-      <section className="max-w-3xl rounded-2xl border border-line bg-surface shadow-card p-4" aria-label="Appearance">
-        <h2 className="mb-2 font-semibold">Appearance</h2>
-        <button className={ghostBtn} onClick={toggleTheme}>Switch light / dark</button>
-      </section>
     </main>
   )
 }

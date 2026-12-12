@@ -33,7 +33,7 @@ interface AppStore {
 }
 
 const Ctx = createContext<AppStore | null>(null)
-const empty: RawData = { items: [], lots: [], sales: [], adjustments: [], shows: [], showExpenses: [], profiles: [] }
+const empty: RawData = { items: [], lots: [], sales: [], adjustments: [], showExpenses: [], profiles: [] }
 
 export function StoreProvider({ source, children }: { source: DataSource; children: ReactNode }) {
   const { acting } = useActingProfile()

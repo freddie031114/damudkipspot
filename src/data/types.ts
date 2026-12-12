@@ -80,8 +80,8 @@ export interface Adjustment extends Base {
 export type { PaymentMethod }
 
 export type Collection =
-  | 'items' | 'lots' | 'sales' | 'adjustments' | 'priceHistory' | 'auditLog'
-  | 'importBatches' | 'shows' | 'showExpenses' | 'savedViews' | 'profiles'
+  | 'items' | 'lots' | 'sales' | 'adjustments' | 'auditLog'
+  | 'importBatches' | 'showExpenses' | 'profiles'
 
 export interface WriteOp {
   collection: Collection
@@ -117,28 +117,7 @@ export const NEW_ITEM_DEFAULTS = {
 }
 export type NewItem = Omit<typeof NEW_ITEM_DEFAULTS, never> & { profileId: ProfileId }
 
-export interface Participant {
-  profileId: ProfileId
-  openingFloatCents: number
-  /** Cash counted at the end of the show; null until counted. */
-  closingCashCents: number | null
-}
-
-export interface Show extends Base {
-  name: string
-  startsOn: string
-  endsOn: string
-  venue: string
-  tableFeeCents: number
-  status: 'planned' | 'live' | 'closed'
-  notes: string
-  participants: Participant[]
-  /** The expense that records the table fee (kept in step with tableFeeCents). */
-  feeExpenseId: string | null
-  deletedAt: number | null
-}
-
-/** A cost the two people split. Show costs (like the table fee) have a showId; others do not. */
+/** Money spent on the business (a table fee, parking, supplies). Stored in the `showExpenses` collection; `showId` is only set on older records. */
 export interface ShowExpense extends Base {
   showId: string | null
   /** Table fee, Travel, Food, Supplies, Postage or Other (older records have none). */
@@ -158,15 +137,6 @@ export interface ShowExpense extends Base {
 export interface ProfileDoc {
   id: ProfileId
   settings?: Partial<import('./derive').Settings>
-}
-
-export interface PricePoint {
-  id: string
-  itemId: string
-  marketPriceCents: number
-  recordedAt: number
-  recordedBy: ProfileId
-  source: string
 }
 
 export interface AuditEntry {

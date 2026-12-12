@@ -26,7 +26,7 @@ const small = 'h-10 w-full rounded-xl border border-line bg-transparent px-3 tex
 const stepBtn = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-lg leading-none hover:bg-hover active:scale-95'
 
 const toPick = (r: InventoryRow): Pick => ({
-  itemId: r.item.id, ownerProfileId: r.item.profileId, qty: 1, stickerPriceCents: r.sticker, available: r.qty,
+  itemId: r.item.id, ownerProfileId: r.item.profileId, qty: 1, stickerPriceCents: r.item.marketPriceCents, available: r.qty,
   name: r.item.name, sub: [r.item.cardNumber, r.item.condition, r.item.variant].filter(Boolean).join(' · '),
 })
 
@@ -58,8 +58,7 @@ function Amount({ label, hint, value, auto, onType, onEnter, aria, tone, inputRe
  * came in and the cash, and the rest is worked out. Exact cards can be picked from stock when
  * there is time, but never have to be.
  */
-export function DealForm({ showId = null, initial, defaultMode, wide, side, stickySubmit, onLogged }: {
-  showId?: string | null
+export function DealForm({ initial, defaultMode, wide, side, stickySubmit, onLogged }: {
   initial?: InventoryRow
   defaultMode?: Mode
   wide?: boolean
@@ -166,7 +165,7 @@ export function DealForm({ showId = null, initial, defaultMode, wide, side, stic
     try {
       const qty = Number(count)
       const draft = quickDealToDraft({ by: acting, picks, totals, method: shownDir === 'out' && method === 'card' ? 'cash' : method, stockOf, lot: { label, count: Number.isInteger(qty) && qty >= 1 ? qty : 1 } })
-      apply(recordSale(ctx(), draft, { showId }))
+      apply(recordSale(ctx(), draft))
       setOutS(''); setInS(''); setCashS(''); setOrder([]); setPicks([]); setLabel(''); setCount('1'); setQuery(''); setError(''); setStockPick(null)
       if (!isMobile) firstRef.current?.focus()
       onLogged?.()
@@ -272,7 +271,7 @@ export function DealForm({ showId = null, initial, defaultMode, wide, side, stic
                       className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-1.5 ${i === cursor ? 'bg-brand text-brand-fg' : ''}`}>
                       <span className="min-w-0 truncate">{r.item.name} <span className="text-sm opacity-70">{[r.item.cardNumber, r.item.condition].filter(Boolean).join(' · ')}</span>
                         {r.item.profileId !== acting && <span className="ml-2 rounded bg-chip px-1.5 text-xs text-ink">{DEFAULT_NAMES[r.item.profileId]}</span>}</span>
-                      <span className="shrink-0 text-sm">{formatAud(r.sticker)} <span className="opacity-70">· {r.qty} left</span></span>
+                      <span className="shrink-0 text-sm">{formatAud(r.item.marketPriceCents)} <span className="opacity-70">· {r.qty} left</span></span>
                     </li>
                   ))}
                   {results.length === 0 && <li className="px-3 py-2 text-sm opacity-70">Nothing in stock matches.</li>}
@@ -283,7 +282,7 @@ export function DealForm({ showId = null, initial, defaultMode, wide, side, stic
                   <li key={p.itemId} className="flex items-center gap-2 border-t border-line py-2 first:border-0">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{p.name}</p>
-                      <p className="truncate text-xs opacity-60">{[p.sub, `sticker ${formatAud(p.stickerPriceCents)}`].filter(Boolean).join(' · ')}</p>
+                      <p className="truncate text-xs opacity-60">{[p.sub, `${formatAud(p.stickerPriceCents)} each`].filter(Boolean).join(' · ')}</p>
                     </div>
                     <button type="button" className={stepBtn} aria-label={`Fewer ${p.name}`} onClick={() => setQty(p.itemId, p.qty - 1)}>−</button>
                     <span className="w-6 text-center font-semibold">{p.qty}</span>
@@ -292,7 +291,7 @@ export function DealForm({ showId = null, initial, defaultMode, wide, side, stic
                   </li>
                 ))}
               </ul>
-              {picks.length === 0 && query.trim() === '' && <p className="px-1 pt-1 text-xs opacity-60">Picked cards leave your stock and set the “cards out” value from their stickers. Skip this to log by value only.</p>}
+              {picks.length === 0 && query.trim() === '' && <p className="px-1 pt-1 text-xs opacity-60">Picked cards leave your stock and set the “cards out” value from what each is worth. Skip this to log by value only.</p>}
               {picks.some((p) => p.qty > p.available) && <p className="mt-1 rounded-lg border border-accent px-2 py-1 text-xs" role="alert">More than you have in stock. It will show as oversold.</p>}
             </section>
           )}

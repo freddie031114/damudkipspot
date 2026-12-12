@@ -1,6 +1,6 @@
 # damudkipspot
 
-Stock, sales and show tracker for two trading card vendors (Freddie and Ferrell). Prices are AUD. Works offline at card shows.
+Tracks two numbers for two trading card vendors (Freddie and Ferrell): liquid (cash on hand) and inventory (what the stock is worth). Prices are AUD. Works offline at card shows.
 
 See `CLAUDE.md` for the design, decisions and status.
 

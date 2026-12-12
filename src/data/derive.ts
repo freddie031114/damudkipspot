@@ -1,7 +1,6 @@
 import { allocateFifo, type Demand, type Supply } from '../domain/fifo'
-import type { LineCost } from '../domain/show'
 import { effectiveSticker, type StickerRounding } from '../domain/sticker'
-import type { Adjustment, Item, Lot, ProfileDoc, ProfileId, Sale, Show, ShowExpense } from './types'
+import type { Adjustment, Item, Lot, ProfileDoc, ProfileId, Sale, ShowExpense } from './types'
 
 export interface Settings {
   multiplierPermille: number
@@ -10,9 +9,11 @@ export interface Settings {
   stalePriceDays: number
   /** Physical sticker vs current sticker difference (%) that triggers "needs re-sticker". */
   restickerPct: number
+  /** Cash this person had to start with. Setting "cash on hand" adjusts it so the total matches. */
+  openingCashCents: number
 }
 
-export const DEFAULT_SETTINGS: Settings = { multiplierPermille: 1100, rounding: '1', stalePriceDays: 30, restickerPct: 10 }
+export const DEFAULT_SETTINGS: Settings = { multiplierPermille: 1100, rounding: '1', stalePriceDays: 30, restickerPct: 10, openingCashCents: 0 }
 
 export interface InventoryRow {
   item: Item
@@ -39,7 +40,6 @@ export interface InventoryData {
 }
 
 export interface RawData extends InventoryData {
-  shows: Show[]
   showExpenses: ShowExpense[]
   profiles: ProfileDoc[]
 }
@@ -121,13 +121,6 @@ export function matchesSearch(item: Item, query: string): boolean {
     .join(' ')
     .toLowerCase()
   return words.every((w) => hay.includes(w))
-}
-
-/** Cost of each sale line from the FIFO calculation: `costOf(saleId, lineIndex)`. */
-export function saleLineCosts(d: InventoryData): (saleId: string, lineIndex: number) => LineCost {
-  const { supplies, demands } = supplyAndDemand(d)
-  const { costByDemand } = allocateFifo(supplies, demands)
-  return (saleId, i) => costByDemand.get(`${saleId}:${i}`) ?? { knownCostCents: 0, unknownCostQty: 0, oversoldQty: 0 }
 }
 
 /**
