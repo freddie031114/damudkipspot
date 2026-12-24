@@ -1,98 +1,212 @@
-import { useEffect, useMemo, useState } from 'react'
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
-import { auth, db, firebaseReady, missingFirebaseConfig } from './lib/firebase'
-import { firestoreSource } from './data/firestoreSource'
-import { demoSource } from './data/demoSeed'
-import { StoreProvider } from './data/store'
-import type { DataSource } from './data/source'
-import { Logo } from './ui/Logo'
-import { Shell } from './ui/Shell'
-import { DEFAULT_NAMES, PROFILE_IDS, useActingProfile } from './lib/profile'
+import { useEffect, useState } from 'react'
+import type { Source } from './data/source'
+import { StoreProvider, useStore } from './data/store'
+import { missedDeal } from './domain/draft'
+import { money } from './domain/money'
+import type { Person } from './domain/person'
+import { useBack } from './lib/back'
+import { useMedia } from './lib/media'
+import { usePerson, useTheme, type Theme } from './lib/prefs'
+import { signOut, useSession, wasSignedIn } from './lib/session'
+import { Count } from './ui/Count'
+import { clock } from './ui/format'
+import { Deal, outTotal } from './ui/Deal'
+import { Import } from './ui/Import'
+import { More } from './ui/More'
+import { PickPerson, SetupNeeded, SignIn, Splash } from './ui/SignIn'
+import { Stock } from './ui/Stock'
+import { Totals, type Countable } from './ui/Totals'
+import { useRegister } from './ui/useRegister'
 
-const card = 'mx-auto mt-24 max-w-md rounded-2xl border border-line bg-surface p-8 shadow-card'
-const button = 'rounded-lg bg-brand px-4 py-2 font-medium text-brand-fg shadow-sm transition-colors hover:bg-brand-hover disabled:opacity-50'
+// `/?demo` runs on sample data with no Firebase, in development only. `/?demo=empty` starts with nothing.
+const DEMO = import.meta.env.DEV ? new URLSearchParams(location.search).get('demo') : null
 
-function SetupNeeded() {
-  return (
-    <main className={card}>
-      <h1 className="mb-2 text-xl font-semibold">Firebase is not configured</h1>
-      <p className="mb-2 text-sm">Add these to <code>.env.local</code> (and to the Vercel project's environment variables):</p>
-      <ul className="list-disc pl-5 text-sm">
-        {missingFirebaseConfig.map((k) => (
-          <li key={k}><code>VITE_FIREBASE_{k.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase()}</code></li>
-        ))}
-      </ul>
-    </main>
-  )
+function useDemo(): Source | null {
+  const [source, setSource] = useState<Source | null>(null)
+  useEffect(() => {
+    if (import.meta.env.DEV && DEMO !== null) void import('./data/demo').then((m) => setSource(m.demoSource(DEMO === 'empty')))
+  }, [])
+  return source
 }
-
-function Login() {
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  async function google() {
-    setBusy(true)
-    setError('')
-    try {
-      await signInWithPopup(auth!, new GoogleAuthProvider())
-    } catch (e) {
-      const code = (e as { code?: string }).code ?? ''
-      setError(
-        code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' ? '' :
-        code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in popup. Allow popups for this site and try again.' :
-        code === 'auth/unauthorized-domain' ? 'This web address is not authorised for sign-in in Firebase.' :
-        code === 'auth/network-request-failed' ? 'No connection. You need to be online the first time you sign in.' :
-        'Sign in failed. Try again.',
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <main className={card}>
-      <div className="mb-4 flex justify-center"><Logo size={64} /></div>
-      <h1 className="mb-4 text-center text-2xl font-bold">da<span className="text-brand">mudkip</span>spot</h1>
-      {error && <p role="alert" className="mb-3 text-sm text-red-500">{error}</p>}
-      <button className={button} disabled={busy} onClick={() => void google()}>Sign in with Google</button>
-      <p className="mt-3 text-xs opacity-70">Only approved Google accounts can see the stock.</p>
-    </main>
-  )
-}
-
-function WhoIsThis() {
-  const { setActing } = useActingProfile()
-  return (
-    <main className={card}>
-      <h1 className="mb-4 text-xl font-semibold">Who's using this laptop?</h1>
-      <div className="flex gap-3">
-        {PROFILE_IDS.map((p) => (
-          <button key={p} className={button} onClick={() => setActing(p)}>{DEFAULT_NAMES[p]}</button>
-        ))}
-      </div>
-    </main>
-  )
-}
-
-const DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has('demo')
 
 export function App() {
-  const { acting } = useActingProfile()
-  const [user, setUser] = useState<User | null | undefined>(undefined)
-  useEffect(() => (auth ? onAuthStateChanged(auth, setUser) : undefined), [])
-  const source = useMemo<DataSource | null>(() => (DEMO ? demoSource(new URLSearchParams(location.search).get('demo') === 'empty') : db && user ? firestoreSource(db) : null), [user])
+  const [me, setMe] = usePerson()
+  const [theme, setTheme] = useTheme()
+  const session = useSession(DEMO === null)
+  const demo = useDemo()
 
-  if (DEMO) {
-    if (!acting) return <WhoIsThis />
-    return <StoreProvider source={source!}><Shell email="demo" /></StoreProvider>
+  if (DEMO === null) {
+    if (session.state === 'not-set-up') return <SetupNeeded missing={session.missing} />
+    if (session.state === 'signed-out') return <SignIn />
+    // Signed in last time: open straight onto the register while Firebase wakes up.
+    if (session.state === 'starting' && !wasSignedIn()) return <Splash />
   }
-  if (!firebaseReady) return <SetupNeeded />
-  if (user === undefined) return <p className="p-6">Loading…</p>
-  if (!user) return <Login />
-  if (!acting) return <WhoIsThis />
+  if (!me) return <PickPerson onPick={setMe} />
+
+  const signedIn = session.state === 'signed-in' ? session : null
   return (
-    <StoreProvider source={source!}>
-      <Shell email={user.email ?? ''} onSignOut={() => void signOut(auth!)} />
+    <StoreProvider source={DEMO === null ? (signedIn?.source ?? null) : demo} me={me}>
+      <Shell me={me} onMe={setMe} theme={theme} onTheme={setTheme} email={DEMO === null ? (signedIn?.email ?? '') : 'Sample data'}
+        onSignOut={signedIn ? () => void signOut() : undefined} />
     </StoreProvider>
+  )
+}
+
+type Tab = 'deal' | 'stock' | 'totals'
+
+interface ShellProps {
+  me: Person
+  onMe: (p: Person) => void
+  theme: Theme
+  onTheme: (t: Theme) => void
+  email: string
+  onSignOut?: () => void
+}
+
+function Shell({ me, onMe, theme, onTheme, email, onSignOut }: ShellProps) {
+  const reg = useRegister()
+  const { last, undo, sync, trouble } = useStore()
+  const [tab, setTab] = useState<Tab>('deal')
+  const [right, setRight] = useState<'stock' | 'totals'>('stock')
+  const [picking, setPicking] = useState(false)
+  const [query, setQuery] = useState('')
+  const [mine, setMine] = useState<Person | 'both'>('both')
+  const [more, setMore] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [counting, setCounting] = useState<{ pot: Countable; who: Person } | null>(null)
+  const [forget, setForget] = useState(false) // asked once, before the only copy of a refused change is thrown away
+  const wide = useMedia('(min-width: 760px) and (min-height: 560px)') // not a phone on its side
+  const roomy = useMedia('(min-width: 1360px)') // all three side by side
+  const table = useMedia('(min-width: 1000px)') // the pane beside Deal is wide enough for columns
+
+  const go = (t: Tab) => {
+    setTab(t)
+    setPicking(false)
+    setQuery('')
+  }
+  useBack(!wide && tab !== 'deal', () => go('deal'))
+
+  const find = () => {
+    setQuery('')
+    setMine('both')
+    if (!wide) {
+      setPicking(true)
+      setTab('stock')
+    } else {
+      setRight('stock')
+      setTimeout(() => document.querySelector<HTMLInputElement>('[aria-label="Search stock"]')?.focus())
+    }
+  }
+  const listed = (who: Person | 'both') => {
+    go('stock')
+    setRight('stock')
+    setMine(who)
+  }
+  const fix = (id: string) => {
+    if (reg.fix(id)) go('deal')
+  }
+
+  const stockScreen = (
+    <Stock reg={reg} query={query} onQuery={setQuery} whose={mine} onWhose={setMine} picking={picking} onPicked={() => go('deal')} wide={wide && table} onImport={() => setImporting(true)} />
+  )
+  const totalsScreen = <Totals onCount={(pot, who) => setCounting({ pot, who })} onListed={listed} onMore={() => setMore(true)} onFix={fix} />
+
+  // The last change can be taken back for a few seconds. The Deal screen says so itself for a deal just logged.
+  const toast = last && !(last === reg.logged?.change && (wide || tab === 'deal')) ? (
+    <div className="toast">
+      <span role="status">{last.label}</span>
+      <button onClick={() => (last === reg.logged?.change ? reg.undoLogged() : undo(last))}>Undo</button>
+    </div>
+  ) : null
+
+  const alerts = (
+    <>
+      {sync.refused.length > 0 && (
+        <div className="alert" role="alert">
+          <p>
+            <b>Not saved:</b> {sync.refused.map((w) => `${w.label} (${clock(w.at)})`).join('; ')}.{' '}
+            {sync.refused[0]!.error === 'permission-denied' ? 'The database refused it.' : sync.refused[0]!.error}
+          </p>
+          <button onClick={() => { setForget(false); sync.refused.forEach(sync.retry) }}>Try again</button>
+          <button onClick={() => { if (forget) sync.refused.forEach(sync.discard); setForget(!forget) }}>{forget ? 'Delete for good' : 'Forget it'}</button>
+        </div>
+      )}
+      {trouble && (
+        <div className="alert" role="alert">
+          <p><b>{trouble === 'not-allowed' ? `${email} is not allowed to see the books.` : `Cannot load: ${trouble}`}</b></p>
+          {onSignOut && <button onClick={onSignOut}>Sign out</button>}
+        </div>
+      )}
+    </>
+  )
+
+  const overlays = (
+    <>
+      {counting && (
+        <Count pot={counting.pot} who={counting.who} onClose={() => setCounting(null)}
+          onMissed={(cents, who) => {
+            setCounting(null)
+            reg.start({ ...missedDeal(cents, reg.d.rates), whose: who })
+            go('deal')
+          }} />
+      )}
+      {more && (
+        <More onClose={() => setMore(false)} onImport={() => { setMore(false); setImporting(true) }} theme={theme} onTheme={onTheme}
+          me={me} onMe={onMe} email={email} onSignOut={onSignOut} />
+      )}
+      {importing && <Import onClose={() => setImporting(false)} />}
+    </>
+  )
+
+  if (wide) {
+    return (
+      <div className="app">
+        {alerts}
+        <div className={roomy ? 'desk view' : 'desk two view'}>
+          <div className="pane">
+            <Deal reg={reg} onFind={find} />
+            {toast}
+          </div>
+          {roomy ? (
+            <>
+              <div className="pane">{stockScreen}</div>
+              <div className="pane">{totalsScreen}</div>
+            </>
+          ) : (
+            <div className="pane">
+              {right === 'stock' ? stockScreen : totalsScreen}
+              <nav className="tabs mini">
+                <button aria-current={right === 'stock' ? 'page' : undefined} onClick={() => setRight('stock')}>Stock</button>
+                <button aria-current={right === 'totals' ? 'page' : undefined} onClick={() => setRight('totals')}>Totals</button>
+              </nav>
+            </div>
+          )}
+        </div>
+        {overlays}
+      </div>
+    )
+  }
+
+  const inDeal = outTotal(reg.d)
+  return (
+    <div className="app">
+      {alerts}
+      <div className="view">{tab === 'deal' ? <Deal reg={reg} onFind={find} /> : tab === 'stock' ? stockScreen : totalsScreen}</div>
+      <div className="foot">
+        {toast}
+        <nav className="tabs">
+          {picking ? <button onClick={() => go('deal')}>Cancel</button> : (
+            <>
+              <button className="deal-tab" aria-current={tab === 'deal' ? 'page' : undefined} onClick={() => go('deal')}>
+                {tab !== 'deal' && inDeal ? `Deal ${money(inDeal)}` : 'Deal'}
+              </button>
+              <button aria-current={tab === 'stock' ? 'page' : undefined} onClick={() => go('stock')}>Stock</button>
+              <button aria-current={tab === 'totals' ? 'page' : undefined} onClick={() => go('totals')}>Totals</button>
+            </>
+          )}
+        </nav>
+      </div>
+      {overlays}
+    </div>
   )
 }

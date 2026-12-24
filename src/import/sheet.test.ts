@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseTable } from './csv'
-import { parseCardName } from './parseName'
+import { parseCardName } from '../domain/parseName'
 import { parseSheetGrid } from './sheet'
 
 const grid = parseTable(readFileSync(new URL('./sheet.fixture.csv', import.meta.url), 'utf8'))

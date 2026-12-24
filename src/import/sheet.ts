@@ -1,12 +1,12 @@
 import { parseMoney } from '../domain/money'
 import { stickerFromMarket } from '../domain/sticker'
-import type { ProfileId } from '../data/types'
-import { parseCardName } from './parseName'
+import type { Person } from '../domain/person'
+import { parseCardName } from '../domain/parseName'
 import type { BlockCheck, ImportRow, SheetResult } from './types'
 
 const eq = (a: string | undefined, b: string) => (a ?? '').trim().toLowerCase() === b
 
-function baseRow(key: string, profileId: ProfileId, source: string): ImportRow {
+function baseRow(key: string, profileId: Person, source: string): ImportRow {
   return {
     key, profileId, include: true, kind: 'single', game: 'Pokémon', name: '', setName: '', cardNumber: '', language: 'EN',
     variant: '', condition: '', gradingCompany: '', grade: '', qty: 1, marketCents: null, stickerOverrideCents: null, stickeredCents: null,
@@ -19,7 +19,7 @@ function baseRow(key: string, profileId: ProfileId, source: string): ImportRow {
  *   Cards | Market | Sticker | (Total/Bulk/Slab side panel) ... repeated for each person.
  * `owners` maps blocks left to right to profiles.
  */
-export function parseSheetGrid(grid: string[][], owners: ProfileId[] = ['p2', 'p1']): SheetResult {
+export function parseSheetGrid(grid: string[][], owners: Person[] = ['p2', 'p1']): SheetResult {
   const rows: ImportRow[] = []
   const checks: BlockCheck[] = []
   const errors: string[] = []

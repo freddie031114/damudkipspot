@@ -1,4 +1,4 @@
-import type { WriteOp } from './types'
+import type { WriteOp } from '../domain/records'
 
 /**
  * Splits ops into batches of at most `limit`, never separating ops that share an `atom`

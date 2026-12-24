@@ -1,24 +1,22 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   plugins: [
     react(),
-    tailwindcss(),
     VitePWA({
-      // "prompt": a new version waits until you choose to reload, so an update can never
-      // wipe a half-finished sale at the table.
+      // "prompt": a new version waits until the app is out of sight (src/lib/pwa.ts), so it can
+      // never reload in the middle of a deal.
       registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'damudkipspot',
         short_name: 'damudkipspot',
-        description: 'Card stock, sales and shows',
-        theme_color: '#1b78b8',
-        background_color: '#f3fafe',
+        description: 'Cash and card stock',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         start_url: '/',
         icons: [

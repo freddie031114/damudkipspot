@@ -1,5 +1,5 @@
-import type { ProfileId } from '../data/types'
-import { formatAud } from '../domain/money'
+import type { Person } from '../domain/person'
+import { money } from '../domain/money'
 import type { BlockCheck } from './types'
 
 export interface CheckMessage {
@@ -7,10 +7,10 @@ export interface CheckMessage {
   text: string
 }
 
-const fmt = (c: number) => formatAud(c).replace('.00', '')
+const fmt = money
 
 /** Plain-English cross-checks of the parsed sheet against the totals printed in it. */
-export function checkMessages(checks: BlockCheck[], nameOf: (p: ProfileId) => string): CheckMessage[] {
+export function checkMessages(checks: BlockCheck[], nameOf: (p: Person) => string): CheckMessage[] {
   const out: CheckMessage[] = []
   for (const c of checks) {
     const who = `${c.label} (${nameOf(c.profileId)})`

@@ -1,8 +1,8 @@
-import type { ProfileId } from '../data/types'
+import type { Person } from '../domain/person'
 
 export interface ImportRow {
   key: string
-  profileId: ProfileId
+  profileId: Person
   include: boolean
   kind: 'single' | 'graded' | 'bulk' | 'sealed' | 'other'
   game: string
@@ -32,7 +32,7 @@ export interface ImportRow {
 
 export interface BlockCheck {
   label: string
-  profileId: ProfileId
+  profileId: Person
   rowCount: number
   /** Sum of the sheet's sticker column for card rows (what the sheet's Total adds up). */
   stickerSum: number

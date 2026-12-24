@@ -1,14 +1,11 @@
-import type { RawData } from './derive'
-import type { WriteOp } from './types'
+import type { RawData, WriteOp } from '../domain/records'
 
-export interface SourceMeta {
-  /** True while local changes have not yet been confirmed by the server. */
-  pending: boolean
-}
-
-/** Where data comes from and goes to. Firestore in production, memory for demos and tests. */
-export interface DataSource {
-  subscribe(onData: (d: RawData, meta: SourceMeta) => void, onError: (e: Error) => void): () => void
-  /** Resolves when the server has confirmed the write. Offline it stays pending, which is fine. */
+/** Where records are kept: Firestore for real, memory for the demo and tests. */
+export interface Source {
+  /** Calls back with everything, now and after every change here or on the other phone. */
+  subscribe(onData: (d: RawData) => void, onError: (e: Error & { code?: string }) => void): () => void
+  /** Saves all of it or none of it. Resolves once the server has it, which offline can be hours later. */
   commit(ops: WriteOp[]): Promise<void>
+  /** Resolves once the server has answered for everything written before now, including before a restart. */
+  settled(): Promise<void>
 }

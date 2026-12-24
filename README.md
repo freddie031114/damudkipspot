@@ -1,6 +1,6 @@
 # damudkipspot
 
-Tracks two numbers for two trading card vendors (Freddie and Ferrell): liquid (cash on hand) and inventory (what the stock is worth). Prices are AUD. Works offline at card shows.
+Tracks two numbers for two trading card vendors (Freddie and Ferrell): liquid (cash and bank) and inventory (what the stock is worth). A keypad logs a deal in seconds, and it works with no signal at card shows. Prices are AUD.
 
 See `CLAUDE.md` for the design, decisions and status.
 
@@ -21,10 +21,11 @@ For the real thing, copy `.env.example` to `.env.local` and fill in the Firebase
 npm run typecheck
 npm test
 npm run build
-npm run test:rules   # Firestore rules against the emulator (needs Java)
+npm run test:rules   # every write the app makes, against the live rules and firestore.rules (needs Java)
+node e2e/smoke.mjs   # two phones, one without signal, against the emulators
 ```
 
 ## Deploy
 
 Vercel builds every push (Vite preset). Set the `VITE_FIREBASE_*` variables in the Vercel project.
-Firestore rules live in `firestore.rules`. Deploy them from the Firebase console after any change, and run `npm run test:rules` first.
+Firestore rules live in `firestore.rules`; `rules-tests/live.rules` is a copy of what is deployed. The app works with the deployed rules. After changing rules, run `npm run test:rules`, deploy from the Firebase console and update the copy.

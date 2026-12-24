@@ -1,19 +1,22 @@
 import { registerSW } from 'virtual:pwa-register'
 
-export const PWA_UPDATE_EVENT = 'damudkipspot:update-ready'
-let applyUpdate: (() => Promise<void>) | null = null
-
-/** Registers the service worker (production only). When a new version is ready, the app is told. */
+/**
+ * Updates install themselves the next time the app is out of sight, so nobody ever has to be told
+ * about one. Whatever was on the register is kept on the phone and is still there afterwards.
+ */
 export function initPwa() {
   if (!import.meta.env.PROD) return
+  let ready = false
+  let registration: ServiceWorkerRegistration | undefined
   const update = registerSW({
     onNeedRefresh() {
-      applyUpdate = () => update(true)
-      window.dispatchEvent(new Event(PWA_UPDATE_EVENT))
+      ready = true
+      if (document.hidden) void update(true)
     },
+    onRegisteredSW: (_url, r) => { registration = r },
   })
-}
-
-export function applyPwaUpdate() {
-  void applyUpdate?.()
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (ready) void update(true) }
+    else if (navigator.onLine) void registration?.update().catch(() => {})
+  })
 }

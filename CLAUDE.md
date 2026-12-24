@@ -1,95 +1,76 @@
 # damudkipspot
 
-Shared money-and-stock tracker for two trading card vendors in Australia (Freddie `p1`, Ferrell `p2`). **It tracks two numbers: liquid (cash on hand) and inventory (what the stock is worth).** Everything in the app exists to keep those two right. Mainly Pokémon TCG, used on a laptop at home and a phone at the table. Backend is Firebase (owner's choice), hosted on Vercel. **Status: built and deployed; needs a real sign-in test.** Update this file when a decision changes.
+Shared money-and-stock tracker for two trading card vendors in Australia (Freddie `p1`, Ferrell `p2`), mainly Pokémon. **It tracks two numbers: liquid (money on hand) and inventory (what the stock is worth).** Everything exists to keep those two right and to log a deal in seconds at a card show. Android phones (Chrome, usually dark) at the table, a laptop at home. Firebase (owner's choice, free plan), hosted on Vercel (damudkipspot.vercel.app). Update this file when a decision changes.
 
-## What the app is (five screens)
+## Screens
 
 | Screen | What it does |
 |---|---|
-| **Home** | Liquid and Inventory as two big numbers, each split by person, plus the total worth. Tap a person's cash figure and type what is really in the till to correct it. Below: what changed lately (deals and costs, each can be undone). Buttons: Log a deal, Add a cost, Add stock. |
-| **Stock** | What is in stock and what it is worth. Search, Both / Freddie / Ferrell, tap a row to edit (name, number, how many, worth each, delete), a Deal button on each row, Add, Import (spreadsheet). A **Bulk cards** line holds loose cards as one lump value. |
-| **Deals** | The deal form, today's cash in / out / net, and the deals so far (each can be voided). |
-| **Costs** | Add what was spent (table fee, parking…), who paid, how much. Comes out of that person's cash. |
-| **Settings** | Who is using this device, backups (stock CSV, deals CSV, everything JSON), deleted stock (restore), light / dark, sign out. |
+| **Deal** | A keypad register, and the screen the app opens on. Whose deal (top), cards **Out**, cards **In**, the cash, then keys. Log with **Cash / PayID / Card**. Also costs (table, parking…). |
+| **Stock** | Both / Freddie / Ferrell, search, Add card. Tap a card to edit it; **+** puts it in the deal. On a wide screen it is an editable table. |
+| **Totals** | A table: Liquid (Cash, Bank), Inventory (Listed, Bulk), Total, per person and both. Underlined figures can be checked (**count**) or opened. Below, each day's deals with Fix and Void. |
 
-Desktop (768px and wider) has a sidebar. Phones get a bottom tab bar (Home, Stock, Deal, Costs, Settings), chosen in code by `useIsMobile()` (`src/lib/useMedia.ts`). Pages are one responsive layout; only the chrome differs. Switches live on resize. Only shortcut: `Ctrl+Z` undo.
+Opened from Totals: **Count** (type what is really there, or count notes), **More** (import, backups, removed cards, light/dark, whose phone, sign out) and **Import** (their two-block Google Sheet).
 
-Deliberately **removed** to keep it simple (all still in git history if needed): shows and Show mode, the sales report and profit per card, financial-year reports, dashboard, reprice, audit log screen, command palette, shortcut sheet, saved views, bulk select, sticker prices / re-sticker / stale flags, lots editor and price chart, expense splitting and settle-up, cost basis and profit display, item location, per-card trade entry.
+Phones get the three tabs at the bottom. 760px wide and 560px tall or more gets Deal beside Stock/Totals; 1180px gets all three. A phone on its side puts the keys on the right. Android Back closes the top layer.
 
-## The two numbers
+Removed on purpose (all in git history): shows, reports, profit and cost basis, dashboards, locations, shortcuts, saved views, bulk select, per-card trade forms. Before adding anything, ask whether it helps track liquid or inventory.
 
-- **Liquid** (`src/domain/liquid.ts`, `liquidByProfile`) = each person's **opening cash** + money they took in − money they paid out to customers − costs they paid. Card and PayID count as cash. Trade credit is not money. Voided deals and removed costs are ignored. The total is the sum of both people. "Cash on hand" on Home sets the opening figure so the total matches what was typed (`setCashOnHand`); every later deal and cost adds on top.
-- **Inventory** (`inventoryByProfile`) = every item's worth each × how many are on hand, plus each person's bulk cards, **less** the value of cards that went out by total (below), never below zero. Quantities are derived from lots, sales and adjustments (FIFO), never stored.
-- Total worth = liquid + inventory.
+## The two numbers (`src/domain/books.ts`)
 
-## Deals
+Everything someone has is in one of four pots, each checkable against the real thing: **cash** (notes), **bank** (PayID and card), **listed** (cards on the stock list at their worth) and **bulk** (every card not on it, as one figure). Liquid = cash + bank. Inventory = listed + bulk. Nothing is stored as a total: it is all worked out from the records. Older records (the previous versions) still read correctly; `books.test.ts` checks it.
 
-Everything is logged as a **deal, by totals, not by card**. Three numbers always satisfy **value of cards out = value of cards in + cash** (cash positive when they paid, negative when we paid). Type any two and the third fills in (`solveQuick`; only the last two typed count). Tabs: **Sale** (cards out, cash in), **Trade** (both ways), **Buy** (cards in, cash out). Show mode is gone; the Deals page is the live screen.
+A **count** sets a pot to what is really there. It changes the books, not history, and is not shown as a gain or loss. Cash can be counted for both at once (one tin): the difference is shared half each. A count that is over or short can be logged as a **missed deal**.
 
-- **Cards in** become **one lot**: a new stock item named the optional label (default "Trade lot") with an optional card count (default 1), worth its stated value. In a buy the cost is the cash paid.
-- **Cards out** are just a value, unless exact cards are picked from stock (optional): then they leave stock as sale lines (their worth only shares the value between them). Value-only deals record `looseOut` (owner + value) on the sale and **come off that person's Bulk cards figure automatically** (derived from non-voided deals; editing the bulk figure shows exactly what was typed).
-- The value of cards in is stored as a `trade` payment and cash paid out as a negative payment, so payments always add up to the deal total. New cards go to the stock the deal came from, or the picked cards' owner, unless changed.
-- Cash is credited to **whoever is logging** (the "Using as" person), so each person's cash figure is the cash they handled.
-- Voiding a deal reverses everything: cards back, new lot removed, cash reversed. Over a card's life nothing is lost by how a trade is valued.
-- Logic lives in `src/domain/deal.ts` (`solveQuick`, `quickNumbers`, `quickDealToDraft`, `summarizeDeal`); the form is `src/ui/DealForm.tsx`.
+A counted pot starts again from the figure found (`setCents` on the record): only what happens after that moment adds to it. So a deal from before the count that syncs late, or is fixed or voided later, does not move the pot twice, and two phones counting the same tin do not add up. Nothing is tappable on Totals until the records have loaded.
 
-## Tech and architecture
+## Deals (`src/domain/draft.ts`, the register)
 
-- React + Vite + TypeScript (strict), Tailwind, TanStack Virtual (stock list), PapaParse (import). Firebase Auth (Google), Cloud Firestore (free Spark plan, no Cloud Functions), PWA (`vite-plugin-pwa`) with Firestore's persistent offline cache so a deal logged without signal syncs later. Vercel static SPA.
-- UI reads one in-memory store fed by live snapshots; **no component reads Firestore directly**. Every write is one `writeBatch` of the change plus its `auditLog` entry (written, but no screen shows it yet), with a client-generated id and an undo inverse. Deletes are soft (`deletedAt`). Money is integer cents, AUD.
-- Business logic is pure functions in `src/domain` with tests (money, sale, deal, liquid, fifo, grade, sticker, csv); no Firebase imports there. Write builders are in `src/data/changes.ts`; a memory twin of the data source powers `/?demo` and the tests.
-- Two people share one login (`damudkipspot@gmail.com`); the "Using as" profile (chosen once per device) is recorded on every change. That is bookkeeping, not tamper-proof security. Everything is editable by both.
+A deal is three facts: cards out (what is being charged), cards in (what they are worth, counted at a percentage) and cash. **Cash = out − (in × percentage)** until someone types what was agreed. There are no sale/buy/trade modes; that follows from what was typed.
 
-## Data model (Firestore collections)
+- Percentages: **70% paying cash, 80% in trade** to start, the last used is remembered. The other offer is shown ("or $280 in trade"). The keys for their cards are 100 90 80 75 70 60; on a sale, 95–70% haggle the price. All must fit a 360px phone.
+- **+** finishes an amount; pressed again it repeats the last one. Typing only the cash is enough (a sale by value). Paying out with no cards typed asks: Cards or Cost.
+- **Out** amounts can be picked from stock (Find card, a price match on the strip, or + on the Stock screen). Unpicked amounts come out of bulk; if haggled, at what they really went for. A picked card leaves at its worth.
+- **A typed figure never silently reprices a card.** Digits after picking one card change its price; once there are two or more amounts they are the price agreed for the lot (the cash). An amount typed before picking becomes that card's price only if it is within 60–140% of its sticker. With several cards, the line lists them one to a row.
+- After logging, the confirmation says whose money moved and by how much ("Ferrell cash +$1,200"), with Undo. It sits where the cash figure was, so no key changes under a thumb.
+- **In** amounts go into bulk, unless named, which puts that card on the stock list.
+- **Whose cash** (`settle.ts`): each person is paid for their own cards and charged for the ones they keep. A cost comes from whoever is picked, or half each.
+- The deal being typed is saved on the phone on every key. Clear sets it aside (Bring back / Drop).
+- **Fix** puts an old deal back on the register; logging it voids the old one and writes a new one at the same time. Listed cards it named keep their item, so one sold since stays sold. It refuses if the old one is no longer there (voided, or fixed on the other phone), so a deal cannot be counted twice. After Fix or Undo the figure is selected, so typing replaces it (`revisit`).
+- **Void** takes two taps, and brings back any card of that sale that was deleted since. A card listed from bulk is not voided: it goes **Back to bulk**, as long as it is still on the list.
 
-Every document has `id`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`. Collections the app still reads: `items`, `lots`, `sales`, `adjustments`, `showExpenses` (these are the costs), `profiles`. It also writes `auditLog` and `importBatches`. Old `shows`, `savedViews` and `priceHistory` data stays in Firestore untouched and is no longer read or written.
+## Code
 
-- **items**: `profileId`, `kind` (single / sealed / graded / bulk / other; `bulk` is the lump-sum pool), `name`, `cardNumber`, `setName`, `condition`, `gradingCompany`, `grade`, `marketPriceCents` (this is "worth each"), `notes`, `deletedAt`, plus fields kept for imports (`stickerOverrideCents`, `stickeredPriceCents`, …).
-- **lots**: `itemId`, `profileId`, `acquiredAt`, `qty`, `unitCostCents` (nullable), `source` (purchase / trade-in / import / opening), `saleId` (trade-ins), `deletedAt`.
-- **sales** (a sale is a **deal**): `soldByProfileId`, `soldAt`, `discountCents`, `lines[]` (`itemId`, `ownerProfileId`, `qty`, `stickerPriceCents` = the value used as a weight, `unitPriceCents`), `payments[]` (`method` cash / card / payid / trade, `amountCents` negative when paid to the customer, `receivedByProfileId`), `tradeIns[]` (`itemId`, `ownerProfileId`, `qty`, `creditCents`, `lotId`, `createdItem`; one lot can appear twice a cent apart so a lump value adds up exactly), `looseOut` (`ownerProfileId`, `valueCents`), `voidedAt`, `voidedBy`. A buy has no lines; a deal by value has `looseOut`. Never edited after creation; voiding sets `voidedAt`.
-- **adjustments**: `itemId`, `qtyDelta`, `reason` (damaged / lost / kept / count correction / found). Editing "how many" on a stock item writes one.
-- **showExpenses** (costs): `description`, `amountCents`, `paidByProfileId`, `incurredOn`, `splitPct` (stored 50/50, unused), `deletedAt`. Older records may have `showId`, `category`, `settledAt`.
-- **profiles/{p1|p2}**: `settings.openingCashCents` (what each person's cash started from). Older docs also carry sticker settings (unused).
+- React + Vite + TypeScript strict. No CSS framework or router: one stylesheet, `src/styles.css`.
+- `src/domain` pure logic with tests. `src/data/writes.ts` builds **every** write (each with its `auditLog` entry and an undo); `store.tsx` is the only thing screens read; `outbox.ts` remembers writes until the server confirms them and shows any that are refused. `memorySource.ts` backs `/?demo` and tests.
+- Firestore with persistent offline cache; one `writeBatch` per change; soft deletes only; integer cents AUD.
+- Updates install when the app is out of sight (`src/lib/pwa.ts`), never mid-deal.
+- Look: one typeface (Special Gothic, self-hosted), ruled lines, the cash figure as wide as the page. **Blue is only where you are typing; orange is only money leaving us.** No icons for decoration, no cards with shadows, no filler text.
+- **CSS trap:** the build's compressor folds a `font` shorthand plus `font-stretch` into invalid CSS. Keep longhands; check the built app, not only the dev server.
 
-## Security rules (`firestore.rules`)
+## Data (Firestore)
 
-- Only **approved, verified Google emails** (`approvedEmails()`) can read or write; everyone else sees nothing. No `delete` on any collection. `auditLog` is create-only. Money fields are integers, `profileId` is `p1` or `p2`.
-- Sales must have at least one line, one trade-in or a `looseOut`. After creation only `voidedAt` / `voidedBy` may change.
-- In the Firebase console, new sign-ups should be disabled. Changes to `firestore.rules` need a rules test (`npm run test:rules`, Firestore emulator, needs Java).
+Collections read: `items`, `lots`, `sales`, `adjustments`, `showExpenses`, `profiles`. Also written: `auditLog`, `importBatches`. Shapes are in `src/domain/records.ts`.
 
-## Existing inventory (Google Sheet, read 2026-11-10)
+- A **sale** is a deal: `lines` (listed cards out), `tradeIns` (named cards in), `looseOut` / `looseIn` (by value, with the amounts as typed), `payments`, `rate`. The live rules want at least one line, so a deal with no listed card out has a `qty: 0` placeholder.
+- **showExpenses** holds costs and also counts (`kind: 'cash-count' | 'loose-count'`) and bulk cards moved onto the list (`kind: 'listed'`). `shareId` ties two halves together.
+- Never edited after creation except voiding. `quantity` is derived from lots, sale lines and adjustments.
 
-Two side-by-side blocks: left (A–E) is Ferrell's, right (F–J) is Freddie's. Each has Cards / Market / Sticker, a Total, a Bulk dollar figure and a Slabs total (Ferrell has 15 slabs). The Import button parses it and cross-checks against its printed totals.
+## Security rules
 
-- Slab price is the market price. "Sealed" means a sealed promo (a single). Bulk is a dollar value, not a count (left $1,750, right $1,254), so it is a lump-sum bulk item. No purchase costs exist, so all opening lots import with unknown cost (which is fine now that profit is not shown).
-- The sheet's printed totals add up the **sticker** column (about 1.1 × market); imported **worth** values are the market column, so they read about 9% below the sheet's totals. The left slab total ($15,470) is $240 under its 15 slabs ($15,710); the import uses the individual prices.
-- Dirty data handled or flagged by the importer: `30$` prices, inconsistent case, typos, duplicate rows, a Japanese slab, a CGC-style slab, quantity inside the name (Lucario: 8 at $32 each, not $256).
-
-## Not done / not verified
-
-- **Not tested against live Firebase:** real Google sign-in, live snapshots and writes. The first real login is the first real test. Tested so far on the in-memory twin with a browser emulator at desktop and 390px widths, not on a real phone.
-- **The updated `firestore.rules` are in the repo but not deployed.** Until they are, buys and deals logged by value are rejected with "Missing or insufficient permissions". Trades with picked cards and sales with picked cards work.
-- Friend's own Google email is not on the approved list (only `damudkipspot@gmail.com` and `freddiechang918@gmail.com`).
-- Value-only deals on a person with no Bulk cards figure set do not reduce inventory (nothing to take from). Set the Bulk cards figure in Stock first.
-- Collectr CSV preset unverified against a real export. Photos (Firebase Storage needs the paid plan), automatic price providers and scheduled backups are not built.
-
-## Needed from the owner
-
-1. **Deploy `firestore.rules`**: Firebase console → Firestore Database → Rules, replace everything with the repo file, Publish.
-2. Sign in once on the live site and confirm stock loads; import the spreadsheet (Stock → Import; File → Download → CSV from Google Sheets) if it has not been imported; set each person's **Cash on hand** and **Bulk cards** figure.
-3. Add the friend's Google email to `approvedEmails()` if they will sign in with their own account, then redeploy the rules.
-4. Revoke any access tokens that were shared in chat (Vercel token, a Firebase rules token) and change the Google password that was pasted.
+`rules-tests/live.rules` is a copy of what is deployed. **The app needs no rules change**: `npm run test:rules` sends every write the app can make to both the live copy and `firestore.rules`. If you change a write, add it to `rules-tests/writes.ts`; if you deploy rules, update `live.rules`. Only approved, verified Google emails can read or write; nothing is ever hard-deleted.
 
 ## Commands
 
-- `npm run dev`, then open `/?demo` for a sample-data copy with no Firebase (dev builds only); `/?demo=empty` starts empty.
-- `npm test` (unit tests), `npm run typecheck`, `npm run build`, `npm run test:rules`.
-- Rules deploy: Firebase console, or the Rules REST API with a short-lived OAuth access token.
+- `npm run dev`, then `/?demo` (sample data, dev only) or `/?demo=empty`.
+- `npm test`, `npm run typecheck`, `npm run build`.
+- `npm run test:rules` (needs Java; `npm ci` in `rules-tests` first).
+- `node e2e/smoke.mjs`: two phones against the emulators, one without signal, then the app killed with deals unsent.
 
-## Conventions
+## Not done / not verified
 
-- Money is integer cents; format with `formatAud` (`Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' })`). Dates display in the browser's timezone.
-- Reads come from the live store; writes go through `src/data/changes.ts` helpers that batch the change with its audit entry and provide an inverse for undo. Every write helper needs a test.
-- Memoise on `raw` (or a fresh array), never on a mutated one. The data sources emit fresh arrays on every change.
-- Every screen must work on a phone and a laptop. Inputs are 16px on phones so iOS does not zoom; bars respect the safe-area inset.
-- Keep it simple: before adding a screen, a setting or a field, ask whether it helps track liquid or inventory.
+- Never tried with real Google sign-in and the live database, or on a real phone.
+- Ferrell's own Google email is not on the approved list (only the shared login and one of Freddie's).
+- Open questions for the owners: their real cash and trade percentages; one cash tin or two; whose account PayID and card money goes to; whether looked-up prices are AUD; whether leftover trade value is paid at the cash rate; whether they sticker first or type the final price.
+- Revoke any access tokens that were shared in chat and change the Google password that was pasted.
+- No photos, automatic prices or scheduled backups.
