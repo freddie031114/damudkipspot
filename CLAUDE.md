@@ -72,5 +72,4 @@ Collections read: `items`, `lots`, `sales`, `adjustments`, `showExpenses`, `prof
 - Never tried with real Google sign-in and the live database, or on a real phone.
 - Ferrell's own Google email is not on the approved list (only the shared login and one of Freddie's).
 - Open questions for the owners: their real cash and trade percentages; one cash tin or two; whose account PayID and card money goes to; whether looked-up prices are AUD; whether leftover trade value is paid at the cash rate; whether they sticker first or type the final price.
-- Revoke any access tokens that were shared in chat and change the Google password that was pasted.
 - No photos, automatic prices or scheduled backups.
