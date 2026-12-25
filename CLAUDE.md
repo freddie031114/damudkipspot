@@ -45,8 +45,8 @@ A deal is three facts: cards out (what is being charged), cards in (what they ar
 - `src/domain` pure logic with tests. `src/data/writes.ts` builds **every** write (each with its `auditLog` entry and an undo); `store.tsx` is the only thing screens read; `outbox.ts` remembers writes until the server confirms them and shows any that are refused. `memorySource.ts` backs `/?demo` and tests.
 - Firestore with persistent offline cache; one `writeBatch` per change; soft deletes only; integer cents AUD.
 - Updates install when the app is out of sight (`src/lib/pwa.ts`), never mid-deal.
-- Look: one typeface (Special Gothic, self-hosted), ruled lines, the cash figure as wide as the page. **Blue is only where you are typing; orange is only money leaving us.** No icons for decoration, no cards with shadows, no filler text.
-- **CSS trap:** the build's compressor folds a `font` shorthand plus `font-stretch` into invalid CSS. Keep longhands; check the built app, not only the dev server.
+- Look (the owner found the first one ugly): soft rounded blocks with no shadows, SN Pro (self-hosted), one amount as the hero in the middle, one solid button a screen (Cash, Save, Done). **Blue is only where you are typing, or the rate picked; orange is money leaving us** (and things going wrong). Icons only where they do a job. No filler text.
+- **CSS trap:** the build's compressor once folded a `font` shorthand plus `font-stretch` into invalid CSS. Check the built app, not only the dev server.
 
 ## Data (Firestore)
 

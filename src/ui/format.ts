@@ -7,6 +7,3 @@ export const clock = (at: number): string => new Date(at).toLocaleTimeString('en
 export const weekday = (at: number): string => new Date(at).toLocaleDateString('en-AU', { weekday: 'long' })
 export const dayMonth = (at: number): string => new Date(at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
 
-/** The typeface draws + − × small. Between figures they are set a size up. */
-export const Ops = ({ text }: { text: string }) =>
-  <>{text.split(/([+−×])/).map((part, i) => (i % 2 ? <i key={i} className="op">{part}</i> : part))}</>

@@ -6,7 +6,7 @@ import { cardName } from '../domain/card'
 import { money, signed } from '../domain/money'
 import { both, NAME, PEOPLE, type Person, type PerPerson } from '../domain/person'
 import type { RawData } from '../domain/records'
-import { bare, clock, dayMonth, Ops, weekday } from './format'
+import { bare, clock, dayMonth, weekday } from './format'
 
 /** The table is read at a glance, so whole dollars. The count screen and the log keep the cents. */
 const whole = (cents: number) => Math.round(cents / 100) * 100
@@ -75,9 +75,9 @@ export function Totals({ onCount, onListed, onMore, onFix }: Props) {
             <div className="sum head"><h2>{weekday(day.start)}</h2><span>Liquid</span><span>Inventory</span><span>Up</span></div>
             <div className="sum">
               <h2>{dayMonth(day.start)}</h2>
-              <span><Ops text={signed(whole(day.liquid))} /></span>
-              <span><Ops text={signed(whole(day.inventory))} /></span>
-              <span><Ops text={signed(whole(day.liquid) + whole(day.inventory))} /></span>
+              <span>{signed(whole(day.liquid))}</span>
+              <span>{signed(whole(day.inventory))}</span>
+              <span>{signed(whole(day.liquid) + whole(day.inventory))}</span>
             </div>
             {day.entries.map((e) => (
               <Line key={e.id} entry={e} open={open === e.id} onToggle={() => setOpen(open === e.id ? null : e.id)} onFix={onFix} />
@@ -117,7 +117,7 @@ function Line({ entry, open, onToggle, onFix }: { entry: Entry; open: boolean; o
         <time>{clock(entry.at)}</time>
         <span className="did">{entry.text}</span>
         {/* A card moving between bulk and the list gains and loses nothing: no sign, and no orange. */}
-        <span className={amount < 0 && entry.kind !== 'listed' ? 'amt minus' : 'amt'}><Ops text={entry.kind === 'listed' ? money(Math.abs(amount)) : amount === 0 ? '$0' : signed(amount)} /></span>
+        <span className={amount < 0 && entry.kind !== 'listed' ? 'amt minus' : 'amt'}>{entry.kind === 'listed' ? money(Math.abs(amount)) : amount === 0 ? '$0' : signed(amount)}</span>
         <span className="how">{[how, whose].filter(Boolean).join(', ')}</span>
       </button>
       {open && (
@@ -187,7 +187,7 @@ function Details({ entry, raw }: { entry: Entry; raw: RawData }) {
       {rows.map(([label, what, n], i) => (
         <div key={i} style={{ display: 'contents' }}>
           <dt>{label}</dt>
-          <dd className="what-col">{what}</dd>
+          <dd>{what}</dd>
           <dd className="num">{n < 0 ? '−' : ''}{bare(n)}</dd>
         </div>
       ))}

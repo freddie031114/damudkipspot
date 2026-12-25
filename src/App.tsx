@@ -11,6 +11,7 @@ import { signOut, useSession, wasSignedIn } from './lib/session'
 import { Count } from './ui/Count'
 import { clock } from './ui/format'
 import { Deal, outTotal } from './ui/Deal'
+import { Icon } from './ui/Icon'
 import { Import } from './ui/Import'
 import { More } from './ui/More'
 import { PickPerson, SetupNeeded, SignIn, Splash } from './ui/SignIn'
@@ -53,6 +54,15 @@ export function App() {
 }
 
 type Tab = 'deal' | 'stock' | 'totals'
+
+function Tab({ icon, label, current, onClick }: { icon: 'deal' | 'stock' | 'totals'; label: string; current: boolean; onClick: () => void }) {
+  return (
+    <button aria-current={current ? 'page' : undefined} onClick={onClick}>
+      <span className="ico"><Icon name={icon} /></span>
+      <span>{label}</span>
+    </button>
+  )
+}
 
 interface ShellProps {
   me: Person
@@ -176,8 +186,8 @@ function Shell({ me, onMe, theme, onTheme, email, onSignOut }: ShellProps) {
             <div className="pane">
               {right === 'stock' ? stockScreen : totalsScreen}
               <nav className="tabs mini">
-                <button aria-current={right === 'stock' ? 'page' : undefined} onClick={() => setRight('stock')}>Stock</button>
-                <button aria-current={right === 'totals' ? 'page' : undefined} onClick={() => setRight('totals')}>Totals</button>
+                <Tab icon="stock" label="Stock" current={right === 'stock'} onClick={() => setRight('stock')} />
+                <Tab icon="totals" label="Totals" current={right === 'totals'} onClick={() => setRight('totals')} />
               </nav>
             </div>
           )}
@@ -197,11 +207,9 @@ function Shell({ me, onMe, theme, onTheme, email, onSignOut }: ShellProps) {
         <nav className="tabs">
           {picking ? <button onClick={() => go('deal')}>Cancel</button> : (
             <>
-              <button className="deal-tab" aria-current={tab === 'deal' ? 'page' : undefined} onClick={() => go('deal')}>
-                {tab !== 'deal' && inDeal ? `Deal ${money(inDeal)}` : 'Deal'}
-              </button>
-              <button aria-current={tab === 'stock' ? 'page' : undefined} onClick={() => go('stock')}>Stock</button>
-              <button aria-current={tab === 'totals' ? 'page' : undefined} onClick={() => go('totals')}>Totals</button>
+              <Tab icon="deal" label={tab !== 'deal' && inDeal ? `Deal ${money(inDeal)}` : 'Deal'} current={tab === 'deal'} onClick={() => go('deal')} />
+              <Tab icon="stock" label="Stock" current={tab === 'stock'} onClick={() => go('stock')} />
+              <Tab icon="totals" label="Totals" current={tab === 'totals'} onClick={() => go('totals')} />
             </>
           )}
         </nav>

@@ -10,8 +10,9 @@ import { pricedAt, tagged } from '../domain/find'
 import { money } from '../domain/money'
 import { NAME, PEOPLE, type Person } from '../domain/person'
 import { cashFor } from '../domain/settle'
-import { fitFigure } from './fit'
-import { bare, clock, Ops } from './format'
+import { figureCap, fitFigure } from './fit'
+import { bare, clock } from './format'
+import { Icon } from './Icon'
 import { Keypad } from './Keypad'
 import { Tape } from './Tape'
 import type { Register } from './useRegister'
@@ -67,23 +68,23 @@ function Line({ d, side, rate, onTap }: { d: Draft; side: Side; rate: number; on
               <em>{nameOf(a) ?? (side === 'out' ? 'Bulk' : 'Cards')}</em><i>{bare(a.cents)}</i>
             </span>
           ))}
-          {waiting && <span><Ops text="+" /></span>}
+          {waiting && <span>+</span>}
         </span>
       ) : (
         <span className="tape">
-          {waiting && <span><Ops text="+" /></span>}
+          {waiting && <span>+</span>}
           {list.map((a, i) => {
             const text = nameOf(a) ?? bare(a.cents)
             return (
               <span key={i}>
-                {i > 0 && <><Ops text="+" /> </>}
+                {i > 0 && '+ '}
                 {typing && i === list.length - 1 ? <b>{text}</b> : text}
               </span>
             )
           }).reverse()}
         </span>
       )}
-      <span className="amt">{list.length > 0 || on ? money(total) : ''}</span>
+      <span className="amt">{(list.length > 0 || on) && <><i>$</i>{bare(total)}</>}</span>
     </button>
   )
 }
@@ -91,23 +92,25 @@ function Line({ d, side, rate, onTap }: { d: Draft; side: Side; rate: number; on
 function CashBlock({ d, s, me, status, onTap }: { d: Draft; s: Sums; me: Person; status: string; onTap: () => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [width, setWidth] = useState(393)
+  const [tall, setTall] = useState(() => window.innerHeight)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const seen = new ResizeObserver(() => setWidth(el.clientWidth))
+    // The block changes size when the phone is turned or a keyboard comes up.
+    const measure = () => { setWidth(el.clientWidth); setTall(window.innerHeight) }
+    const seen = new ResizeObserver(measure)
     seen.observe(el)
-    setWidth(el.clientWidth)
+    measure()
     return () => seen.disconnect()
   }, [])
   const { label, note } = words(d, s, me)
   const figure = bare(s.cash)
-  const size = Math.min(window.innerHeight <= 690 ? 98 : 124, width * 0.3155)
   const cls = ['cash', d.field === 'cash' && 'on', (s.cash < 0 || (s.cash === 0 && d.payer === 'we')) && 'we'].filter(Boolean).join(' ')
   return (
     <button ref={ref} className={cls} onClick={onTap} aria-label={`${label || 'Cash'} ${money(Math.abs(s.cash))}`} aria-pressed={d.field === 'cash'}>
       <span className="lab">{label}</span>
-      <span className="note"><Ops text={note || status} /></span>
-      <span className="fig" style={fitFigure(figure, width - 32, size)}><i>$</i>{figure}</span>
+      <span className="note">{note || status}</span>
+      <span className="fig" style={fitFigure(figure, width - 32, figureCap(tall))}><i>$</i>{figure}</span>
     </button>
   )
 }
@@ -171,7 +174,12 @@ export function Deal({ reg, onFind }: { reg: Register; onFind: () => void }) {
   } else if (s.missing === 'what-for') {
     strip = <div className="strip two"><button onClick={() => reg.change(asCards)}>Cards</button><button onClick={() => reg.change((x) => asCost(x, ''))}>Cost</button></div>
   } else if (idle) {
-    strip = <div className="strip two"><button onClick={() => reg.change((x) => asCost(x, ''))}>Cost</button><button onClick={onFind}>Find card</button></div>
+    strip = (
+      <div className="strip two">
+        <button onClick={() => reg.change((x) => asCost(x, ''))}><Icon name="cost" />Cost</button>
+        <button onClick={onFind}><Icon name="search" />Find card</button>
+      </div>
+    )
   } else if (d.field === 'in') {
     strip = (
       <div className="strip">
@@ -186,7 +194,7 @@ export function Deal({ reg, onFind }: { reg: Register; onFind: () => void }) {
   } else if (d.field === 'cash') {
     strip = s.kind === 'sale' && amounts(d, 'in').length === 0 && d.out.length > 0 ? (
       <div className="strip">
-        <div className="rates all" aria-label="Percentage of the price">
+        <div className="rates" aria-label="Percentage of the price">
           {OFF.map((p) => <button key={p} aria-pressed={d.agreed === creditFor(s.out, p)} onClick={() => reg.change((x) => takePercent(x, p))}>{p}%</button>)}
         </div>
       </div>
@@ -200,7 +208,7 @@ export function Deal({ reg, onFind }: { reg: Register; onFind: () => void }) {
     const typed = d.typing !== '' && !d.holding.picked ? typedCents(d.typing) : 0
     const hits = typed > 0 ? pricedAt(stock, typed, me, takenCounts(d)).slice(0, 3) : []
     strip = hits.length === 0
-      ? <div className="strip"><button className="left" onClick={onFind}>Find card</button></div>
+      ? <div className="strip"><button className="left" onClick={onFind}><Icon name="search" />Find card</button></div>
       : (
         <div className="strip">
           {hits.map((r) => (
@@ -228,9 +236,11 @@ export function Deal({ reg, onFind }: { reg: Register; onFind: () => void }) {
 
   return (
     <main className={cost ? 'deal costing' : 'deal'} aria-label="Deal">
-      <nav className={cost ? 'who three' : 'who'} aria-label="Whose deal">
-        {PEOPLE.map((p) => <button key={p} aria-pressed={whose === p} onClick={() => reg.change((x) => setWhose(x, p))}>{NAME[p]}</button>)}
-        {cost && <button aria-pressed={whose === 'both'} onClick={() => reg.change((x) => setWhose(x, 'both'))}>Both</button>}
+      <nav className="who" aria-label="Whose deal">
+        <div className="whose">
+          {PEOPLE.map((p) => <button key={p} aria-pressed={whose === p} onClick={() => reg.change((x) => setWhose(x, p))}>{NAME[p]}</button>)}
+          {cost && <button aria-pressed={whose === 'both'} onClick={() => reg.change((x) => setWhose(x, 'both'))}>Both</button>}
+        </div>
         <div className="side">
           {status && !cost && <p role="status">{status}</p>}
           {!idle && <button onClick={reg.clear}>{d.fixes ? 'Cancel' : 'Clear'}</button>}
@@ -252,7 +262,8 @@ export function Deal({ reg, onFind }: { reg: Register; onFind: () => void }) {
 
       {justLogged ? (
         <div className="cash done">
-          <p role="status"><b>Logged</b><span><Ops text={logged.change.effect ? moved(logged.change.effect, me) : ''} /></span></p>
+          <span className="tick"><Icon name="check" /></span>
+          <p role="status"><b>Logged</b><span>{logged.change.effect ? moved(logged.change.effect, me) : ''}</span></p>
           <button onClick={reg.undoLogged}>Undo</button>
         </div>
       ) : kept ? (

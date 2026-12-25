@@ -36,7 +36,7 @@ const chosen = (): Theme => {
 function paint(theme: Theme) {
   const on = theme === 'dark' || (theme === 'auto' && dark().matches)
   document.documentElement.classList.toggle('dark', on)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', on ? '#000000' : '#ffffff')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', on ? '#0b0c10' : '#f1f2f5')
 }
 
 /** Called once before the first render, so the page never flashes the wrong way round. */

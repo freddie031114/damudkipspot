@@ -5,8 +5,8 @@ import { amounts, countNotes, freshDraft, press, type Key } from '../domain/draf
 import { money } from '../domain/money'
 import { NAME, PEOPLE, type Person } from '../domain/person'
 import { useBack } from '../lib/back'
-import { fitFigure } from './fit'
-import { bare, Ops } from './format'
+import { figureCap, fitFigure } from './fit'
+import { bare } from './format'
 import { Keypad } from './Keypad'
 import { potOf, type Countable } from './Totals'
 
@@ -59,29 +59,31 @@ export function Count({ pot, who: first, onClose, onMissed }: { pot: Countable; 
       <div className="sheet-bg" onClick={onClose} />
       <div className="count" role="dialog" aria-modal="true" aria-label={`Count ${TITLE[pot].toLowerCase()}`}>
         <main className="deal">
-          <nav className="who three" aria-label="Whose">
-            {PEOPLE.map((p) => <button key={p} aria-pressed={who === p} onClick={() => setWho(p)}>{NAME[p]}</button>)}
-            <button aria-pressed={who === 'both'} onClick={() => setWho('both')}>Both</button>
+          <nav className="who" aria-label="Whose">
+            <div className="whose">
+              {PEOPLE.map((p) => <button key={p} aria-pressed={who === p} onClick={() => setWho(p)}>{NAME[p]}</button>)}
+              <button aria-pressed={who === 'both'} onClick={() => setWho('both')}>Both</button>
+            </div>
             {/* Without signal the other phone's deals may not be in "Should be" yet. */}
             <div className="side"><p>{TITLE[pot]}{sync.offline ? ', offline' : ''}</p></div>
           </nav>
-          <div className="line still">
+          <div className="line">
             <span className="lab"><b>Should be</b></span>
             <span className="tape" />
-            <span className="amt">{ready ? money(should) : '…'}</span>
+            <span className="amt">{ready ? <>{should < 0 && '−'}<i>$</i>{bare(should)}</> : '…'}</span>
           </div>
-          <div className="line on still">
+          <div className="line on">
             <span className="lab"><b>Counted</b></span>
             <span className="tape">
-              {list.map((a, i) => <span key={i}>{i > 0 && <><Ops text="+" /> </>}{d.typing !== '' && i === list.length - 1 ? <b>{bare(a.cents)}</b> : bare(a.cents)}</span>).reverse()}
+              {list.map((a, i) => <span key={i}>{i > 0 && '+ '}{d.typing !== '' && i === list.length - 1 ? <b>{bare(a.cents)}</b> : bare(a.cents)}</span>).reverse()}
             </span>
-            <span className="amt">{typed ? money(counted) : ''}</span>
+            <span className="amt">{typed && <><i>$</i>{bare(counted)}</>}</span>
           </div>
           {typed ? (
-            <div className="cash still">
+            <div className="cash">
               <span className="lab">{diff > 0 ? 'Over' : diff < 0 ? 'Short' : 'Matches'}</span>
               <span className="note" />
-              <span className="fig" style={fitFigure(figure, Math.min(innerWidth, 420) - 32, innerHeight <= 690 ? 98 : 124)}><i>$</i>{figure}</span>
+              <span className="fig" style={fitFigure(figure, Math.min(innerWidth, 420) - 56, figureCap())}><i>$</i>{figure}</span>
             </div>
           ) : <div className="cash idle" />}
           {pot === 'cash' ? (

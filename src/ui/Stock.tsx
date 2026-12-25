@@ -9,6 +9,7 @@ import { money, parseMoney } from '../domain/money'
 import { NAME, PEOPLE, type Person } from '../domain/person'
 import { CardSheet } from './CardSheet'
 import { bare } from './format'
+import { Icon } from './Icon'
 import type { Register } from './useRegister'
 
 const pick = (d: Draft, r: StockRow) => pickCard(d, { itemId: r.item.id, owner: r.owner, name: cardName(r.item), price: r.sticker, worth: r.worth })
@@ -47,12 +48,15 @@ export function Stock({ reg, query, onQuery, whose, onWhose, picking, onPicked, 
 
   const header = (
     <>
-      <nav className="who three" aria-label="Whose stock">
-        <button aria-pressed={whose === 'both'} onClick={() => onWhose('both')}>Both</button>
-        {PEOPLE.map((p) => <button key={p} aria-pressed={whose === p} onClick={() => onWhose(p)}>{NAME[p]}</button>)}
-        <div className="side">{!picking && <button onClick={() => setCard({})}>Add card</button>}</div>
+      <nav className="who" aria-label="Whose stock">
+        <div className="whose">
+          <button aria-pressed={whose === 'both'} onClick={() => onWhose('both')}>Both</button>
+          {PEOPLE.map((p) => <button key={p} aria-pressed={whose === p} onClick={() => onWhose(p)}>{NAME[p]}</button>)}
+        </div>
+        <div className="side">{!picking && <button onClick={() => setCard({})}><Icon name="plus" />Add card</button>}</div>
       </nav>
       <div className="find">
+        <Icon name="search" />
         <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search" aria-label="Search stock"
           autoFocus={picking} autoCapitalize="none" autoCorrect="off" enterKeyHint="search" />
       </div>
@@ -85,9 +89,9 @@ export function Stock({ reg, query, onQuery, whose, onWhose, picking, onPicked, 
           const inner = (
             <>
               <span className="what">
-                <b className={r.item.name.length > 22 ? 'long' : undefined}>{r.item.name}</b>
+                <b>{r.item.name}</b>
                 <span className="meta">
-                  {cardDetail(r.item) && <span>{cardDetail(r.item)}</span>}
+                  {cardDetail(r.item) && <span className="grade">{cardDetail(r.item)}</span>}
                   {r.item.cardNumber && <span className="num">{r.item.cardNumber}</span>}
                   {(whose === 'both' || r.qty === 0) && <span className="owner">{r.qty === 0 ? 'Sold' : NAME[r.owner]}</span>}
                 </span>
@@ -108,7 +112,7 @@ export function Stock({ reg, query, onQuery, whose, onWhose, picking, onPicked, 
               <button className="pickrow" aria-label={`Edit ${label}`} onClick={() => setCard({ row: r })}>{inner}</button>
               <button className={n > 0 ? 'put dealt' : 'put'} disabled={r.qty === 0} onClick={() => put(r)}
                 aria-label={n > 0 ? `${n} of ${cardName(r.item)} in the deal` : `Put ${cardName(r.item)} in the deal`}>
-                {n > 0 ? n : <span>+</span>}
+                {n > 0 ? n : <Icon name="plus" />}
               </button>
             </li>
           )
@@ -168,7 +172,7 @@ function Ledger({ rows, header, nothing, sheet, taken, put, onOpen }: {
                 <th style={{ width: 80 }}>Number</th>
                 <th style={{ width: 94 }}>Grade</th>
                 <th style={{ width: 72 }} aria-sort={sort === 'owner' ? 'descending' : undefined}><button onClick={() => setSort(sort === 'owner' ? null : 'owner')}>Whose</button></th>
-                <th className="r" style={{ width: 40 }} aria-sort={sort === 'qty' ? 'descending' : undefined}><button onClick={() => setSort(sort === 'qty' ? null : 'qty')}>Qty</button></th>
+                <th className="r" style={{ width: 44 }} aria-sort={sort === 'qty' ? 'descending' : undefined}><button onClick={() => setSort(sort === 'qty' ? null : 'qty')}>Qty</button></th>
                 <th className="r" style={{ width: 70 }} aria-sort={sort === 'worth' ? 'descending' : undefined}><button onClick={() => setSort(sort === 'worth' ? null : 'worth')}>Worth</button></th>
                 <th className="r" style={{ width: 80 }} aria-sort={sort === 'sticker' ? 'descending' : undefined}><button onClick={() => setSort(sort === 'sticker' ? null : 'sticker')}>Sticker</button></th>
                 <th className="c" style={{ width: 48 }}>Out</th>
@@ -192,7 +196,7 @@ function Ledger({ rows, header, nothing, sheet, taken, put, onOpen }: {
                       onSave={(t) => { const c = t.trim() === '' ? null : parseMoney(t); if (t.trim() === '' || (c !== null && c >= 0)) change(r, { stickerCents: c }) }} />
                     <td className="c">
                       <button className={n > 0 ? 'put dealt' : 'put'} disabled={r.qty === 0} onClick={() => put(r)}
-                        aria-label={n > 0 ? `${n} of ${name} in the deal` : `Put ${name} in the deal`}>{n > 0 ? n : '+'}</button>
+                        aria-label={n > 0 ? `${n} of ${name} in the deal` : `Put ${name} in the deal`}>{n > 0 ? n : <Icon name="plus" />}</button>
                     </td>
                   </tr>
                 )

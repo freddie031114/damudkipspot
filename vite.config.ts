@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'damudkipspot',
         short_name: 'damudkipspot',
         description: 'Cash and card stock',
-        theme_color: '#000000',
-        background_color: '#000000',
+        theme_color: '#0b0c10',
+        background_color: '#0b0c10',
         display: 'standalone',
         start_url: '/',
         icons: [
