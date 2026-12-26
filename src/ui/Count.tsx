@@ -64,19 +64,20 @@ export function Count({ pot, who: first, onClose, onMissed }: { pot: Countable; 
               {PEOPLE.map((p) => <button key={p} aria-pressed={who === p} onClick={() => setWho(p)}>{NAME[p]}</button>)}
               <button aria-pressed={who === 'both'} onClick={() => setWho('both')}>Both</button>
             </div>
-            {/* Without signal the other phone's deals may not be in "Should be" yet. */}
-            <div className="side"><p>{TITLE[pot]}{sync.offline ? ', offline' : ''}</p></div>
+            <div className="side"><button onClick={onClose}>Cancel</button></div>
           </nav>
-          <div className="line">
-            <span className="lab"><b>Should be</b></span>
-            <span className="tape" />
+          <div className="line solo">
+            {/* Without signal the other phone's deals may not be in this figure yet. */}
+            <span className="lab"><b>{TITLE[pot]} should be</b>{sync.offline && <span>offline</span>}</span>
             <span className="amt">{ready ? <>{should < 0 && '−'}<i>$</i>{bare(should)}</> : '…'}</span>
           </div>
-          <div className="line on">
+          <div className={list.length > 1 ? 'line on' : 'line on solo'}>
             <span className="lab"><b>Counted</b></span>
-            <span className="tape">
-              {list.map((a, i) => <span key={i}>{i > 0 && '+ '}{d.typing !== '' && i === list.length - 1 ? <b>{bare(a.cents)}</b> : bare(a.cents)}</span>).reverse()}
-            </span>
+            {list.length > 1 && (
+              <span className="tape">
+                {list.map((a, i) => <span key={i}>{i > 0 && '+ '}{d.typing !== '' && i === list.length - 1 ? <b>{bare(a.cents)}</b> : bare(a.cents)}</span>).reverse()}
+              </span>
+            )}
             <span className="amt">{typed && <><i>$</i>{bare(counted)}</>}</span>
           </div>
           {typed ? (
@@ -97,7 +98,6 @@ export function Count({ pot, who: first, onClose, onMissed }: { pot: Countable; 
             <button disabled={!typed} onClick={set}>{typed ? (diff === 0 ? 'Matches. Done' : `Set ${TITLE[pot].toLowerCase()} to ${money(counted)}`) : `Set ${TITLE[pot].toLowerCase()}`}</button>
           </div>
         </main>
-        <nav className="tabs"><button onClick={onClose}>Cancel</button></nav>
       </div>
     </>
   )

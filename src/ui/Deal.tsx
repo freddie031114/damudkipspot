@@ -53,7 +53,9 @@ function Line({ d, side, rate, onTap }: { d: Draft; side: Side; rate: number; on
   const nameOf = (a: (typeof list)[number]) => a.picked?.name ?? a.name
   // More than one, with a card among them: one to a line, so each can be checked against what is on the table.
   const cards = list.length > 1 && list.some(nameOf)
-  const cls = ['line', on && 'on', cards && 'listing'].filter(Boolean).join(' ')
+  // The small line under the label earns its place only when it says more than the figure beside it.
+  const tape = waiting || list.length > 1 || list.some(nameOf)
+  const cls = ['line', on && 'on', cards && 'listing', !tape && 'solo'].filter(Boolean).join(' ')
   return (
     <button className={cls} onClick={onTap} aria-label={`${side === 'out' ? 'Cards out' : 'Cards in'} ${money(total)}`} aria-pressed={on}>
       <span className="lab">
@@ -61,7 +63,7 @@ function Line({ d, side, rate, onTap }: { d: Draft; side: Side; rate: number; on
         {side === 'in' && list.length > 0 && <span>at {rate}%</span>}
         {cards && list.length > 2 && <span>{list.length} cards</span>}
       </span>
-      {cards ? (
+      {!tape ? null : cards ? (
         <span className="tape">
           {list.slice(waiting ? -2 : -3).map((a, i, shown) => (
             <span key={list.length - shown.length + i} className={typing && i === shown.length - 1 ? 'now' : undefined}>

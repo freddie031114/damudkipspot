@@ -59,7 +59,7 @@ ul { list-style: none; }
 .tabs .ico { width: 56px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
 .tabs [aria-current='page'] { color: var(--ink); font-weight: 800; }
 .tabs [aria-current='page'] .ico { background: var(--tab); }
-.tabs button:only-child { grid-column: 1 / -1; color: var(--ink); font-size: 15px; font-weight: 800; }  /* a lone Cancel */
+.tabs button:only-child { grid-column: 1 / -1; color: var(--ink); font-size: 15px; font-weight: 800; }  /* a lone Cancel, while finding a card */
 
 /* ---------- whose: a segmented control, with one pill at the right ---------- */
 .who { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; min-width: 0; }
@@ -83,11 +83,12 @@ ul { list-style: none; }
     minmax(188px, 4fr)        /* keypad: four 44px rows at least */
     minmax(52px, .95fr);      /* ways to pay */
 }
-.deal.costing { grid-template-rows: 48px minmax(100px, 2.5fr) minmax(96px, 2.7fr) 44px minmax(188px, 4fr) minmax(52px, .95fr); }
+.deal.costing { grid-template-rows: 48px 96px minmax(96px, 5.2fr) 44px minmax(188px, 4fr) minmax(52px, .95fr); }
 
 .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 12px; min-width: 0; margin: 0 12px; padding: 0 16px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); }
 .line .lab { grid-area: 1 / 1; white-space: nowrap; color: var(--ink3); font-size: 14px; line-height: 18px; font-weight: 700; }
 .line .lab span { margin-left: 4px; font-weight: 500; }
+.line.solo .lab { grid-row: 1 / 3; align-self: center; }
 /* One row; when it is too long the OLDEST amounts wrap out of sight (the app renders newest first). */
 .line .tape { grid-area: 2 / 1; display: flex; flex-flow: row-reverse wrap; justify-content: flex-end; gap: 20px 4px; height: 22px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--ink2); font-size: 16px; line-height: 22px; font-weight: 600; }
 .line .tape span { max-width: 100%; overflow-x: clip; text-overflow: ellipsis; }
@@ -119,10 +120,9 @@ ul { list-style: none; }
 .cash .fig { display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 84px; line-height: .95; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: lining-nums proportional-nums; }
 .cash .fig > i { top: -.22em; margin-right: .08em; font-size: .55em; color: var(--ink2); }
 /* the app renders .note before .fig */
-.cash .note { order: 1; display: inline-block; max-width: calc(100% - 16px); height: 28px; margin-top: 2px; padding: 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink2); font-size: 14px; line-height: 28px; font-weight: 600; }
+.cash .note { order: 1; display: inline-block; max-width: calc(100% - 16px); height: 28px; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink2); font-size: 14px; line-height: 28px; font-weight: 600; }
 .cash .note:empty, .cash .lab:empty { display: none; }
 .cash.we .lab, .cash.we .fig, .cash.we .fig > i { color: var(--money-out); }
-.cash.on { background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent); }
 .cash.on .lab { color: var(--accent); }
 .cash.on.we .lab { color: var(--money-out); }
 
@@ -150,10 +150,13 @@ ul { list-style: none; }
 .strip button { height: 44px; border-radius: 999px; background: var(--key); box-shadow: inset 0 0 0 1px var(--edge); white-space: nowrap; text-align: center; font-size: 15px; font-weight: 600; }
 .strip button:disabled { color: var(--ink3); }
 .strip button:active, .cats button:active { background: var(--press); }
-.strip .rates { display: grid; flex: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.strip .rates { display: grid; flex: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: 999px; background: var(--track); }
+.strip .rates button:not([aria-pressed='true']) { background: none; box-shadow: none; color: var(--ink2); }
+.strip .rates button:active:not([aria-pressed='true']) { background: var(--press); }
 .strip [aria-pressed='true'] { background: var(--accent); box-shadow: none; color: var(--on-accent); font-weight: 800; }
 .strip .fn { flex: 0 0 60px; font-weight: 700; }
-.strip .rates + .fn { background: none; box-shadow: inset 0 0 0 1.5px var(--ring); }   /* Name is an action, not a rate */
+.strip .rates + .fn { background: none; box-shadow: none; color: var(--ink2); }   /* Name is an action, not a rate */
+.strip .rates + .fn:disabled { color: var(--ink3); }
 .strip.two > button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
 .strip .ic { color: var(--ink2); }
 .strip .hit { display: grid; flex: 1; align-content: center; padding: 0 12px; overflow: hidden; border-radius: 14px; text-align: left; line-height: 16px; }
@@ -187,11 +190,11 @@ ul { list-style: none; }
 .pay.n1 button { grid-column: 1 / -1; }
 .pay.two-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pay.we button:first-child { background: var(--orange); color: var(--on-orange); }
-.pay.we button:not(:first-child) { background: var(--orange-tint); box-shadow: none; color: var(--money-out); }
+.pay.we button:not(:first-child) { color: var(--money-out); }
 .pay.idle button, .pay.idle button:first-child { background: var(--idle); box-shadow: none; color: var(--ink3); }
 
 .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 8px; padding: 0 12px; }
-.cats button { border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); text-align: center; font-size: 14.5px; font-weight: 700; }
+.cats button { border-radius: 999px; background: var(--key); box-shadow: inset 0 0 0 1px var(--edge); text-align: center; font-size: 14.5px; font-weight: 700; }
 .cats [aria-pressed='true'] { background: var(--accent); box-shadow: none; color: var(--on-accent); }
 
 /* ---------- Stock ---------- */
@@ -221,11 +224,12 @@ ul { list-style: none; }
 .meta { display: flex; align-items: center; gap: 8px; height: 17px; margin-top: 1px; color: var(--ink3); font-size: 13px; line-height: 17px; font-weight: 500; }
 .meta > * { flex: none; white-space: nowrap; }
 .meta .num { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.meta .grade { padding: 0 6px; border-radius: 6px; background: var(--well); color: var(--ink2); font-size: 11.5px; font-weight: 800; }
+.meta .grade { color: var(--ink2); font-weight: 700; }
 .prices { display: contents; }
 .prices span { padding-left: 6px; text-align: right; color: var(--ink3); font-size: 14px; font-weight: 500; }
 .prices .sticker { color: var(--ink); font-size: 19px; font-weight: 800; }
-.put { display: grid; place-items: center; justify-self: center; width: 44px; height: 44px; border-radius: 999px; background: var(--well); }
+.put { display: grid; place-items: center; justify-self: center; width: 44px; height: 44px; border-radius: 999px; }
+.put:active:not(:disabled) { background: var(--press); }
 .put .ic { stroke-width: 2.4; }
 .put.dealt { background: var(--solid); color: var(--on-solid); text-align: center; font-size: 17px; font-weight: 800; }
 .put:disabled { background: none; color: var(--ink3); }
@@ -248,25 +252,26 @@ ul { list-style: none; }
 .sum.sub { height: 44px; font-size: 17px; font-weight: 600; }
 .sum.sub > :first-child { color: var(--ink2); font-size: 15px; font-weight: 500; }
 .sum.sub:has(+ .big), .sum.sub:has(+ .total) { height: 46px; margin-bottom: 6px; padding-bottom: 2px; border-radius: 0 0 18px 18px; }
-/* a figure that can be checked is a chip: 32px to look at, 44px to hit */
-.sum button { position: relative; display: inline-block; min-width: 70px; height: 32px; margin-right: -8px; padding: 0 8px; border-radius: 10px; background: var(--well); text-align: right; line-height: 32px; font-weight: 700; }
-.sum button::after { content: ''; position: absolute; inset: -6px -3px; }
+/* a figure that can be checked is underlined: 32px to look at, 44px to hit */
+.sum button { position: relative; display: inline-block; min-width: 44px; height: 32px; text-align: right; line-height: 32px; font-weight: 700; text-decoration: underline; text-decoration-color: var(--ink3); text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.sum button::after { content: ''; position: absolute; inset: -6px -5px; }
 .sum.total { height: 46px; border-radius: 18px; background: var(--total); font-size: 20px; font-weight: 800; }
-.day { margin-top: 10px; }
-.day .sum.head { height: 18px; }
-.day .sum.head h2 { color: var(--ink); font-size: 16px; line-height: 18px; font-weight: 800; }
-.day .sum.head + .sum { height: 24px; margin-bottom: 6px; font-size: 17px; font-weight: 800; }
-.day .sum.head + .sum h2 { color: var(--ink3); font-size: 13px; font-weight: 600; }
+.day { margin-top: 14px; }
+.dayhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; margin: 0 12px 6px; padding: 0 14px 0 16px; }
+.dayhead h2 { font-size: 16px; font-weight: 800; }
+.dayhead h2 span { margin-left: 4px; color: var(--ink3); font-size: 13px; font-weight: 600; }
+.dayhead > b { font-size: 17px; font-weight: 800; }
+.dayhead p { grid-column: 1 / -1; color: var(--ink3); font-size: 12.5px; line-height: 17px; font-weight: 600; }
+.dayhead p span { white-space: nowrap; }
 .entry { position: relative; margin: 0 12px; background: var(--card); }
-.day .sum + .entry { border-radius: 18px 18px 0 0; }
+.dayhead + .entry { border-radius: 18px 18px 0 0; }
 .day .entry:last-child { border-radius: 0 0 18px 18px; }
-.day .sum + .entry:last-child { border-radius: 18px; }
+.day .dayhead + .entry:last-child { border-radius: 18px; }
 .entry + .entry::before { content: ''; position: absolute; top: 0; right: 16px; left: 16px; height: 1px; background: var(--line); }
-.ln { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 8px; align-content: center; width: 100%; min-height: 50px; padding: 5px 14px 5px 16px; }
-.ln time { grid-area: 1 / 1 / 3 / 2; align-self: start; white-space: nowrap; color: var(--ink3); font-size: 13px; line-height: 20px; font-weight: 600; }
-.ln .did { grid-area: 1 / 2 / 3 / 3; align-self: start; font-size: 15px; line-height: 20px; font-weight: 500; text-wrap: balance; }
-.ln .amt { grid-area: 1 / 3; white-space: nowrap; text-align: right; font-size: 17px; line-height: 20px; font-weight: 800; }
-.ln .how { grid-area: 2 / 3; align-self: start; min-height: 17px; white-space: nowrap; text-align: right; color: var(--ink3); font-size: 12.5px; line-height: 17px; font-weight: 500; }
+.ln { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'did amt' 'how how'; column-gap: 12px; align-content: center; width: 100%; min-height: 50px; padding: 6px 14px 6px 16px; }
+.ln .did { grid-area: did; font-size: 15px; line-height: 20px; font-weight: 500; text-wrap: pretty; }
+.ln .amt { grid-area: amt; white-space: nowrap; text-align: right; font-size: 17px; line-height: 20px; font-weight: 800; }
+.ln .how { grid-area: how; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink3); font-size: 12.5px; line-height: 17px; font-weight: 500; }
 .ln .minus { color: var(--money-out); }
 .entry.open { border-radius: 16px; box-shadow: inset 0 0 0 2px var(--ring); }
 .entry.open::before, .entry.open + .entry::before { display: none; }
@@ -328,7 +333,7 @@ ul { list-style: none; }
 .amounts button { min-width: 64px; height: 44px; padding: 0 14px; border-radius: 999px; background: var(--well); text-align: center; font-size: 14px; font-weight: 800; }
 
 /* ---------- counting: the deal screen's shape over everything ---------- */
-.count { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: var(--safe-t); padding-bottom: var(--safe-b); background: var(--page); }
+.count { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: minmax(0, 1fr); padding-top: var(--safe-t); padding-bottom: var(--safe-b); background: var(--page); }
 .count .whose button { min-width: 0; padding: 0 14px; }
 .count .line, .count .cash { cursor: default; }
 
@@ -354,7 +359,7 @@ ul { list-style: none; }
 /* ---------- short phones (360 x 640) ---------- */
 @media (max-height: 690px) {
   .deal { row-gap: 6px; padding: 6px 0; grid-template-rows: 48px 52px 52px minmax(96px, 1fr) 44px 188px 52px; }
-  .deal.costing { grid-template-rows: 48px 100px minmax(96px, 1fr) 44px 188px 52px; }
+  .deal.costing { grid-template-rows: 48px 96px minmax(96px, 1fr) 44px 188px 52px; }
   .tabs { height: 56px; }
   .tabs .ico { height: 26px; }
   .toast { margin: 2px 12px; }
@@ -380,7 +385,6 @@ ul { list-style: none; }
   .whose button { min-width: 72px; padding: 0 12px; }
   .stock .whose button, .count .whose button { min-width: 0; padding: 0 11px; }
   .strip { gap: 4px; padding: 0 8px; }
-  .strip .rates { gap: 2px; }
   .strip .fn { flex-basis: 52px; }
   .row, .shead { grid-template-columns: minmax(0, 1fr) 52px; }
   .shead > :first-child { grid-template-columns: minmax(0, 1fr) 46px 58px; }
@@ -392,9 +396,8 @@ ul { list-style: none; }
   .sum > * { padding-right: 8px; }
   .sum > :first-child { padding-left: 12px; }
   .sum.big > :first-child, .sum.total > :first-child { font-size: 15px; }
-  .sum.big, .sum.total, .day .sum.head + .sum { font-size: 18px; }
+  .sum.big, .sum.total { font-size: 18px; }
   .sum.sub { font-size: 16px; }
-  .sum button { min-width: 64px; margin-right: -6px; padding: 0 6px; }
   .aside { grid-template-columns: 1fr 1fr; grid-template-areas: 's s' 'b b' 'drop back'; }
   .amounts li { gap: 8px; padding-right: 6px; }
   .amounts input::placeholder { font-size: 12.5px; }
@@ -423,10 +426,9 @@ ul { list-style: none; }
 .ledger td.edit:first-child button { display: flex; align-items: center; white-space: normal; line-height: 18px; }
 .desk .sum > * { padding-right: 8px; }
 .desk .sum > :first-child { padding: 0 0 0 12px; }
-.desk .sum.big, .desk .sum.total, .desk .day .sum.head + .sum { font-size: 18px; }
+.desk .sum.big, .desk .sum.total { font-size: 18px; }
 .desk .sum.big > :first-child, .desk .sum.total > :first-child { font-size: 15px; }
 .desk .sum.sub { font-size: 16px; }
-.desk .sum button { min-width: 64px; margin-right: -6px; padding: 0 6px; }
 .ledger td.edit { padding: 0; }
 .ledger td.edit button, .ledger td.edit input { display: block; width: 100%; height: 44px; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: inherit; }
 .ledger td.edit:first-child button { padding-left: 16px; }
@@ -449,6 +451,9 @@ ul { list-style: none; }
   .deal > .pad { grid-row: 1 / 5; }
   .deal > .pay { grid-row: 5; min-height: 0; }
   .deal.costing > .cats { grid-row: 2 / 4; }
+  .tabs { height: 45px; }
+  .tabs button { flex-direction: row; gap: 6px; }
+  .tabs .ico { width: 32px; }
   .who { height: 44px; }
   .whose { padding: 0; }
   .line .lab { line-height: 15px; }

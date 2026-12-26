@@ -72,12 +72,10 @@ export function Totals({ onCount, onListed, onMore, onFix }: Props) {
         {ready && log.length === 0 && <p className="say soft">Nothing logged yet.</p>}
         {days.slice(0, shown).map((day) => (
           <section key={day.start} className="day">
-            <div className="sum head"><h2>{weekday(day.start)}</h2><span>Liquid</span><span>Inventory</span><span>Up</span></div>
-            <div className="sum">
-              <h2>{dayMonth(day.start)}</h2>
-              <span>{signed(whole(day.liquid))}</span>
-              <span>{signed(whole(day.inventory))}</span>
-              <span>{signed(whole(day.liquid) + whole(day.inventory))}</span>
+            <div className="dayhead">
+              <h2>{weekday(day.start)} <span>{dayMonth(day.start)}</span></h2>
+              <b>{signed(whole(day.liquid) + whole(day.inventory))}</b>
+              <p><span>Liquid {signed(whole(day.liquid))}</span> · <span>Inventory {signed(whole(day.inventory))}</span></p>
             </div>
             {day.entries.map((e) => (
               <Line key={e.id} entry={e} open={open === e.id} onToggle={() => setOpen(open === e.id ? null : e.id)} onFix={onFix} />
@@ -114,11 +112,10 @@ function Line({ entry, open, onToggle, onFix }: { entry: Entry; open: boolean; o
   return (
     <div ref={box} className={open ? 'entry open' : 'entry'}>
       <button className="ln" onClick={onToggle} aria-expanded={open}>
-        <time>{clock(entry.at)}</time>
         <span className="did">{entry.text}</span>
         {/* A card moving between bulk and the list gains and loses nothing: no sign, and no orange. */}
         <span className={amount < 0 && entry.kind !== 'listed' ? 'amt minus' : 'amt'}>{entry.kind === 'listed' ? money(Math.abs(amount)) : amount === 0 ? '$0' : signed(amount)}</span>
-        <span className="how">{[how, whose].filter(Boolean).join(', ')}</span>
+        <span className="how"><time>{clock(entry.at)}</time>{[how, whose].filter(Boolean).map((t) => ` · ${t}`).join('')}</span>
       </button>
       {open && (
         <>
